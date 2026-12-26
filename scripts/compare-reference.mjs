@@ -1,8 +1,8 @@
 // Build a copy of the reference book with its own scripts and with this tool, and compare.
 // The book is private: its path comes from BOOKKIT_REFERENCE and no text of it enters this repository.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 // @tg: implements:: [[openspec:book-build#Same result as the reference book]]
@@ -12,6 +12,13 @@ if (!reference) {
   console.error('set BOOKKIT_REFERENCE to the folder of the reference book');
   process.exit(2);
 }
+// What describes the book (title, notes, headings, labels) is part of it, so it is read from a private file.
+const aboutFile = process.env.BOOKKIT_REFERENCE_CONFIG ?? join(homedir(), '.config', 'bookkit', 'reference-book.json');
+if (!existsSync(aboutFile)) {
+  console.error(`${aboutFile} is missing: JSON with author, backmatterFrom and config (the book.config.yaml of the reference book)`);
+  process.exit(2);
+}
+const about = JSON.parse(readFileSync(aboutFile, 'utf8'));
 const tool = resolve(import.meta.dirname, '..');
 const work = mkdtempSync(join(tmpdir(), 'bookkit-compare-'));
 const sh = (cmd, args, cwd, env = {}) =>
@@ -24,11 +31,13 @@ const copy = join(work, 'book');
 mkdirSync(copy);
 execFileSync('sh', ['-c', `git -C "$1" archive ${COMMIT} | tar -x -C "$2"`, 'sh', reference, copy]);
 
+const kdp = () => join(copy, 'dist', readdirSync(join(copy, 'dist')).find((f) => f.endsWith('-kdp.pdf')));
 sh('python3', ['-I', 'scripts/book.py', 'diagrams'], copy);
 sh('python3', ['-I', 'scripts/book.py', 'print'], copy);
-const theirs = join(copy, 'dist', 'logic-for-agents-kdp.pdf');
+const theirs = kdp();
 const original = join(work, 'original.pdf');
 cpSync(theirs, original);
+rmSync(join(copy, 'dist'), { recursive: true, force: true });
 
 // The same book, described for the tool. No text of the manuscript changes.
 for (const kind of ['print', 'screen']) {
@@ -48,32 +57,15 @@ for (const name of bookTxt) {
     if (!rows.includes('mainmatter:')) rows.push('mainmatter:');
     writeFileSync(file, `---\ntype: Part\n---\n${text}`);
   }
-  if (name === 'laws.md') rows.push('backmatter:');
+  if (name === about.backmatterFrom) rows.push('backmatter:');
   rows.push(name);
 }
 writeFileSync(join(copy, 'manuscript', 'Book.txt'), `${rows.join('\n')}\n`);
 cpSync(join(copy, 'typst', 'syntaxes'), join(copy, 'syntaxes'), { recursive: true });
-writeFileSync(
-  join(copy, 'book.config.yaml'),
-  `title: Logic for Agents
-subtitle: Building Neurosymbolic AI with Elpi
-author: reference
-layout:
-  margins: { inside: 0.875in }
-publication:
-  year: 2026
-  notes:
-    - "Companion code: github.com/Volland/logic-for-agents (Apache-2.0)."
-    - All people, organizations and events in the examples are fictional.
-build:
-  toc_skip: [What We Learned, Exercises, Further Reading]
-  syntaxes: [syntaxes/lean4.sublime-syntax, syntaxes/elpi.sublime-syntax]
-  labels: { T: Going deeper, W: Watch out, B: Law }
-`,
-);
+writeFileSync(join(copy, 'book.config.yaml'), about.config);
 const config = join(work, 'config');
 mkdirSync(join(config, 'profiles'), { recursive: true });
-writeFileSync(join(config, 'profiles', 'reference.md'), '---\nname: Volodymyr Pavlyshyn\n---\n');
+writeFileSync(join(config, 'profiles', 'reference.md'), `---\nname: ${about.author}\n---\n`);
 
 try {
   console.log(sh('node', [join(tool, 'dist', 'cli.js'), 'build', 'print'], copy, { BOOKKIT_CONFIG_DIR: config }));
@@ -82,7 +74,7 @@ try {
   console.error(`work folder kept: ${work}`);
   process.exit(1);
 }
-const ours = join(copy, 'dist', 'logic-for-agents-kdp.pdf');
+const ours = kdp();
 
 const info = (pdf) => {
   const out = sh('pdfinfo', [pdf], work);

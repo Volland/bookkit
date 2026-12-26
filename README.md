@@ -124,7 +124,7 @@ npm run typecheck
 npm run lint
 ```
 
-Two tests need private material and are skipped without it: `BOOKKIT_REFERENCE` (the reference book, for `npm run compare`) and `BOOKKIT_PUBLISHER_FILES` (publisher guidance the shipped styles must not copy).
+Two tests need private material and are skipped without it: `BOOKKIT_REFERENCE` (the reference book, for `npm run compare`, described in `~/.config/bookkit/reference-book.json`) and `BOOKKIT_PUBLISHER_FILES` (publisher guidance the shipped styles must not copy).
 
 The design and its reasons are in [tg.md/](tg.md/). The specs are in [openspec/](openspec/).
 
