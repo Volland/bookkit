@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BookKit: write a technical book like a software project</title>
+<meta name="description" content="A command-line tool that checks, tracks and builds a technical book for Leanpub and KDP.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="index.html"><img src="kit.svg" alt="">BookKit</a>
+  <a href="guide.html">Setup guide</a>
+  <a href="workflows.html">Workflows</a>
+  <a href="how-it-works.html">How it works</a>
+  <a href="https://github.com/Volland/bookkit">GitHub</a>
+</div></nav>
+
+<header class="wrap hero">
+  <img src="kit.svg" alt="Kit, a cat whose muzzle is an open book">
+  <h1>Write a technical book like a software project</h1>
+  <p class="lead">You write. <code>book</code> checks, keeps track of the reviews and builds the paperback, the PDF, the EPUB and the Leanpub manuscript.</p>
+  <a class="cta primary" href="guide.html">Get started</a>
+  <a class="cta" href="workflows.html">See the workflows</a>
+</header>
+
+<section><div class="wrap">
+  <h2>Quick start</h2>
+  <p class="sub">Node 22 or later, Pandoc and Typst.</p>
+<pre><code>npm install -g bookkit
+book new my-book
+cd my-book
+book check
+book build all</code></pre>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What it does</h2>
+  <div class="cards">
+    <div class="card"><h3>Stages with gates</h3><p>A chapter goes from idea to final. It moves on only when the words, listings, reviews and approval are there.</p></div>
+    <div class="card"><h3>Reviews that expire</h3><p>Change the text and the tool knows the old review no longer covers it.</p></div>
+    <div class="card"><h3>Agents, people or both</h3><p>Agents review within a cost limit, or send a Word or PDF file to an editor and read the marks back.</p></div>
+    <div class="card"><h3>Real listings</h3><p>Code comes from files you can run, so the book and the code do not drift apart.</p></div>
+    <div class="card"><h3>Figures and covers</h3><p>One editable source per figure, checked for print. Covers sized to the page count.</p></div>
+    <div class="card"><h3>Ready to sell</h3><p>A Leanpub page and price plan, and a KDP upload folder with the form answered. You upload.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>You stay the author</h2>
+  <p>Agents mark what only you know with <code>TODO(author):</code> instead of inventing it. Approvals are yours. The tool records which chapters hold AI text, and it never posts, sends or uploads anything.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Meet Kit</h2>
+  <div class="friend">
+    <img src="kit.svg" alt="">
+    <p>Kit is a friend of <a href="https://volland.github.io/eddie-doc/">Eddie</a>, the cat of Eddie Doc. Eddie has a pen nib for a muzzle and marks up documents. Kit has an open book and looks after the whole manuscript. When your editor marks a file, the two work together.</p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">BookKit is MIT licensed. <a href="https://github.com/Volland/bookkit">Source on GitHub</a>.</div></footer>
+</body>
+</html>

@@ -228,3 +228,9 @@ Rejected: starting with editing or with publishing, since neither could be teste
 ## A private copy of the ontology in the prototype
 
 The earlier prototype carried its own `book-types.md` beside the gallery types. It was dropped, because a second copy drifts.
+
+## One source for the guides
+
+The guides are Markdown in `docs/`, read on GitHub and rendered into the website by pandoc, so the two cannot disagree.
+
+Only the home page in `site/` is written by hand. The README stays short and links to the guides. Hand-written HTML guides were rejected as a second copy to keep true, and a site generator as a dependency the tool does not need: pandoc is already required. The mascot is Kit, a friend of Eddie Doc's cat, with an open book as its muzzle.

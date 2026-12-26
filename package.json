@@ -9,6 +9,7 @@
     "type": "git",
     "url": "git+https://github.com/Volland/bookkit.git"
   },
+  "homepage": "https://volland.github.io/bookkit/",
   "bin": {
     "book": "dist/cli.js"
   },

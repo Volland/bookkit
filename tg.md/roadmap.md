@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first four have OpenSpec changes; the others are notes until their start condition is met.
+The order of releases and the ideas that wait. The first four are shipped; the others are notes until their start condition is met.
 
 ## Foundation release
 
@@ -14,17 +14,17 @@ It has two milestones: a book that builds, then gates, setup and releases. See [
 
 ## Editing release
 
-Adds agent reviews, triage, the wording gate, outside editors and work that runs without the author. Planned in `openspec/changes/bookkit-editing`.
+Adds agent reviews, triage, the wording gate, outside editors and work that runs without the author. Shipped and archived in `openspec/changes/archive/`.
 
 Order inside the release: technical, beta and copy roles; outside editors through Eddie Doc; `book next` with exit codes, lock and limits; then the other roles, the loop and lessons.
 
 ## Figures and covers release
 
-Adds figures from one editable source, covers for every shop and their setup questions. Planned in `openspec/changes/bookkit-figures-covers`.
+Adds figures from one editable source, covers for every shop and their setup questions. Shipped and archived in `openspec/changes/archive/`.
 
 ## Publishing release
 
-Adds the Leanpub kit, the KDP package, editions and the shop questions of the setup. Planned in `openspec/changes/bookkit-publishing`.
+Adds the Leanpub kit, the KDP package, editions and the shop questions of the setup. Shipped and archived in `openspec/changes/archive/`.
 
 ## Book factory
 
