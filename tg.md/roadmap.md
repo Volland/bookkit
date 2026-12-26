@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first four are shipped, hybrid models is built but not released, and the others wait for their start condition.
+The order of releases and the ideas that wait. The first five are shipped; the others are notes until their start condition is met.
 
 ## Foundation release
 
@@ -28,9 +28,9 @@ Adds the Leanpub kit, the KDP package, editions and the shop questions of the se
 
 ## Hybrid models release
 
-Lets each agent role run on Claude or on a local Ollama model, with Claude as the default. Built in `openspec/changes/hybrid-models/`, for version 0.2.0.
+Lets each agent role run on Claude or on a local Ollama model, with Claude as the default. Shipped in 0.2.0 and archived in `openspec/changes/archive/`.
 
-It rests on [[decisions#A role can run on a local model]]. The question for the copy check is marked as new in 0.2.0, so the version has to be raised before publishing.
+It rests on [[decisions#A role can run on a local model]].
 
 ## Book factory
 
