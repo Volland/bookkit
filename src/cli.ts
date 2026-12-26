@@ -10,13 +10,15 @@ import { add, sync } from './book.js';
 import { check, exitFor, render } from './check.js';
 import { status, trace } from './status.js';
 import { describeStyles } from './profiles.js';
-import { advance, advanceBook, approve, back, chapterHistory, confirmOverride, confirmReview, correct, finishReview, openReview } from './stages.js';
+import { advance, advanceBook, approve, back, chapterHistory, confirmOverride, confirmReview, correct } from './stages.js';
 import { release } from './release.js';
 import { build, TARGETS, type Target } from './build/index.js';
 import { programList } from './build/programs.js';
 import { checkPinned, eject, upgrade } from './engine.js';
 import { confirmByHand, newBook, setup } from './setup/wizard.js';
 import { QUESTIONS } from './setup/questions.js';
+import { withLock } from './lock.js';
+import { EDITING_COMMANDS } from './commands.js';
 
 export interface Args {
   positional: string[];
@@ -31,6 +33,8 @@ export interface Command {
   switches?: string[];
   /** Writes output or stages, so the pinned version must run it. */
   pinned?: boolean;
+  /** False when the command takes the lock itself, around its writes only. */
+  lock?: boolean;
   /** Needs no book folder. */
   anywhere?: boolean;
   run(args: Args, io: Io, root: string): Promise<number> | number;
@@ -105,19 +109,6 @@ export const COMMANDS: Record<string, Command> = {
   status: { usage: 'status', help: 'stages, words, reviews, shops and queries', run: (_a, io, root) => print(io, status(root, io)) },
   trace: { usage: 'trace <chapter>', help: 'what is behind a chapter', run(a, io, root) { return print(io, trace(root, need(a.positional[0], this.usage))); } },
   style: { usage: 'style', help: 'the rules and limits in force', run: (_a, io, root) => print(io, describeStyles(root, requireConfig(root))) },
-  review: {
-    usage: 'review <chapter> --as <role> --by <name> [--reader A] [--finish]',
-    help: 'open a review for a person, or finish it',
-    values: ['as', 'by', 'reader'],
-    switches: ['finish'],
-    pinned: true,
-    async run(a, io, root) {
-      const ref = need(a.positional[0], this.usage);
-      if (a.flags.finish) return print(io, [`finished ${await finishReview(root, io, ref, { role: str(a.flags.as), by: str(a.flags.by) })}`]);
-      const path = openReview(root, io, ref, { role: need(str(a.flags.as), this.usage), by: need(str(a.flags.by), this.usage), reader: str(a.flags.reader) });
-      return print(io, [`opened ${path}`, `Write findings there, then run \`book review ${path.replace(/^reviews\//, '').replace(/\.md$/, '')} --finish\`.`]);
-    },
-  },
   advance: {
     usage: 'advance <chapter> | advance --book [stage] [--force --reason R]',
     help: 'move one stage forward when the gate passes',
@@ -210,6 +201,7 @@ export const COMMANDS: Record<string, Command> = {
     },
   },
   eject: { usage: 'eject', help: 'copy the layout engine into the book', pinned: true, run: (_a, io, root) => print(io, eject(root)) },
+  ...EDITING_COMMANDS,
 };
 
 export function help(): string {
@@ -242,7 +234,9 @@ export async function main(argv: string[], io: Io = realIo()): Promise<number> {
     const args: Args = { positional: parsed.positionals, flags: parsed.values as Args['flags'] };
     const root = command.anywhere ? io.cwd : findRoot(io.cwd);
     if (command.pinned) checkPinned(root, io);
-    return await command.run(args, io, root);
+    // @tg: implements:: [[openspec:unattended-work#Commands without a person]]
+    if (!command.pinned || command.lock === false) return await command.run(args, io, root);
+    return await withLock(root, io, `book ${name}`, () => command.run(args, io, root));
   } catch (e) {
     if (e instanceof BookError) {
       io.out(e.message);

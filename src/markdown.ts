@@ -229,3 +229,19 @@ export function edgeLine(name: string, target: string, props: Record<string, unk
     .map(([k, v]) => `${k}: ${typeof v === 'string' ? JSON.stringify(v.replace(/\s*\n\s*/g, ' ')) : JSON.stringify(v)}`);
   return `${name}:: [[${target}]]${entries.length ? ` {${entries.join(', ')}}` : ''}`;
 }
+
+/** The text with front matter, graph lines and notes to the author blanked, at the same length. */
+export function searchable(text: string): string {
+  const note = parseNote(text);
+  const head = text.slice(0, text.length - note.body.length).replace(/[^\n]/g, ' ');
+  let comment = false;
+  const body = lines(note.body)
+    .map((l) => {
+      const toggle = !l.code && l.text.trim() === '%%';
+      const hide = comment || toggle || (!l.code && (EDGE_LINE.test(l.text) || /^\s*%%/.test(l.text)));
+      if (toggle) comment = !comment;
+      return hide ? ' '.repeat(l.text.length) : l.text;
+    })
+    .join('\n');
+  return head + body;
+}

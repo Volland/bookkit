@@ -9,6 +9,7 @@ import { parseNote, setFront } from './markdown.js';
 import { BOOK_NOTE, BOOK_TXT, MATTER_ROLES, bookEntries, bookFiles, parseBookTxt, put, read, readIf, walk, write } from './project.js';
 import { history, record, snapshot } from './history.js';
 import { syncListings, codeColumns } from './listings.js';
+import { installStages } from './agents/runner.js';
 
 const BEGIN = '<!-- book:includes:begin -->';
 const END = '<!-- book:includes:end -->';
@@ -159,6 +160,7 @@ export function createBook(io: Io, book: NewBook, configText: (values: Record<st
   }
   const versions = { 'versions.typst': io.programs.version('typst') ?? '', 'versions.pandoc': io.programs.version('pandoc') ?? '' };
   write(dir, 'book.config.yaml', configText({ ...versions, ...book.config }));
+  installStages(dir);
   write(dir, BOOK_TXT, '');
   add(dir, io, '01-introduction', { role: 'chapter', title: 'Introduction' });
   // The choices a book starts with are the first recorded ones.

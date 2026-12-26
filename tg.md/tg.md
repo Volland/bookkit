@@ -15,3 +15,9 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[release-record]] — what each shop sells
 - [[engine-versioning]] — pinned versions, upgrade and eject
 - [[book-setup]] — the setup questions and the wizard
+- [[agent-stages]] — roles, runs, drafting help and the origin of text
+- [[wording-gate]] — counted writing habits
+- [[editorial-review]] — findings, triage, apply and the improve loop
+- [[external-review]] — files to and from an outside editor
+- [[unattended-work]] — next steps, lock and spending limits
+- [[feedback-memory]] — lessons from repeated findings

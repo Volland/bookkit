@@ -2,7 +2,7 @@
 
 `book` creates, checks, tracks and builds a technical book. You write Markua in `manuscript/`. The tool keeps the notes and reviews in one typed graph, moves chapters through gates, and builds the KDP paperback, a screen PDF, an EPUB and the Leanpub manuscript.
 
-It writes no text of the book.
+Agents review, and can propose an outline or draft an empty chapter. They mark what only you know with `TODO(author):` instead of inventing it, and the tool records which chapters hold AI text.
 
 ## Install
 
@@ -13,6 +13,8 @@ You need Node 22 or later, and these programs:
 | Pandoc | Markdown to Typst and EPUB | `brew install pandoc` |
 | Typst | PDF layout and placeholder covers | `brew install typst` |
 | epubcheck | EPUB validation, needed for production | `brew install epubcheck` |
+| Claude Code (`claude`) | reviews and drafting by agents; optional | see its own site |
+| [Eddie Doc](https://github.com/Volland/eddie-doc) 1.5.0 or later (`eddie`) | reading an editor's marked PDF or Word file; optional | from its repository |
 
 The package is not on npm yet. Build it from this repository:
 
@@ -88,6 +90,70 @@ A gate can be passed with `book advance <chapter> --force --reason "..."`. The o
 ### What the approval guard is, and is not
 
 `book approve`, `--force`, `review --finish`, `confirm`, `correct`, a workflow change and the move to published are accepted only from a person at an interactive terminal, and are refused in any stage the tool started. This prevents accidents. **It is not a security barrier**: a program that imitates a terminal and edits files can get past it.
+
+## Review with agents
+
+A book set up with the `assisted` workflow (`book setup`, or `book new --workflow assisted`) has its reviews done by agents. Each role reads only what it needs: the beta reader's input ends at the current chapter.
+
+```bash
+book review queues --as technical      # also beta, development, clarity, copy, wording
+book review --book --as continuity     # one reading over the whole book
+book review queues --as copy --dry-run # what it would read; nothing runs
+book triage queues                     # you decide: accept, reject, defer
+book apply queues                      # typos, and the wording changes you accepted
+book undo queues <finding>             # reverses one change
+book improve queues                    # review, apply, check, until your turn
+book report queues                     # findings and measures in reports/
+book next                              # what each chapter needs, and who acts
+```
+
+`book apply` changes typos on its own, wording only after you accept it (or with `--auto wording`), and never structure or facts. Triage needs an interactive terminal; `book triage queues --list` only shows the findings. A review of unchanged text is not run again without `--again`. Spending stops at the limits in `book.config.yaml` (`limits: command_usd`, `month_usd`, `runs`), and `book status` shows the cost of the month. Each run is kept in `.book/runs/`.
+
+The same stages work inside Claude Code in the book folder, through the installed skills (`/book-review`, `/book-improve`, `/book-outline`, `/book-draft`, `/book-next`).
+
+### Outline and draft
+
+```bash
+book outline queues    # proposed in notes/outlines/, then `book approve queues`
+book draft queues      # only into an empty chapter in draft
+book origin queues     # who wrote the text; setting it is yours
+```
+
+A note or source is used when it links to the chapter, for example with `about:: [[manuscript/queues]]`, or when the chapter cites it. The command says what it used.
+
+### Lessons
+
+When accepted findings of two chapters name the same rule, a lesson is proposed. `book lesson adopt <lesson>` adds it to the input of later runs.
+
+## Work with an outside editor
+
+Choose the `editor` or `assisted-editor` workflow.
+
+```bash
+book send queues --to "Ann" --as editorial          # a Word file in dist/send/; you mail it
+book receive queues ann.docx --by "Ann" --as editorial
+book triage queues
+book apply queues                                   # the editor's own words, one step each
+book reply queues --to "Ann"                        # your answers, in reports/
+book review <review> --finish                       # the name `receive` printed
+```
+
+`--format pdf` sends a PDF instead, and `reply --pdf` marks your answers on it. `receive` also takes a list of comments as Markdown or CSV. Marks that cannot be placed are kept and listed, never dropped.
+
+## Wording
+
+```bash
+book wording queues             # habits that read as machine-written, with their places
+book wording queues --baseline  # your own values, to calibrate the limits
+```
+
+Blockers fail the check at any count; densities are per 1000 words against the limit of your style guides. Words you want banned go in the `banned:` list of a style file of your own.
+
+The measures follow an earlier script of the author and count the same way, with these differences: measures have other names, `this_openers` has a limit, word boundaries treat only ASCII letters as letters, short texts are counted as if they had 1000 words, and code and markup are not prose.
+
+## Work without you
+
+`book next --json` lists the steps for an outside runner, and no command waits for input without a terminal. Exit codes: 0 done, 1 found a problem, 2 could not run, 3 waits for a person (the command is named). Writes are serialized by a lock. [scripts/nightly-example.sh](scripts/nightly-example.sh) runs every step that needs no person.
 
 ## Sell
 

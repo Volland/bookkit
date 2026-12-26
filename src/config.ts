@@ -33,7 +33,9 @@ export interface Config {
   styles: string[];
   audiences: string[];
   workflow: { name: string; reviews: Record<ReviewKind, 'person' | 'agent'> };
-  reviewers: Record<ReviewKind, string>;
+  reviewers: Record<ReviewKind, string> & { editor_format: string };
+  /** Cost limits for agent runs in dollars; 0 means none. `runs` applies when no cost is reported. */
+  limits: { command_usd: number; month_usd: number; runs: number };
   shops: Shop[];
   early_access: boolean;
   gates: { min_words: number; early_access_chapters: number; code_columns: number };
@@ -91,7 +93,8 @@ export const SHAPE: Shape = {
       editorial: str('person', ['person', 'agent']),
     },
   },
-  reviewers: { technical: str(), beta: str(), editorial: str() },
+  reviewers: { technical: str(), beta: str(), editorial: str(), editor_format: str('docx', ['docx', 'pdf']) },
+  limits: { command_usd: num(5), month_usd: num(30), runs: num(20) },
   shops: list(['leanpub', 'kdp'], ['leanpub', 'kdp']),
   early_access: { kind: 'boolean', def: true },
   gates: { min_words: num(1500), early_access_chapters: num(3), code_columns: num(0) },

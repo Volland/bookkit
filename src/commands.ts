@@ -1,0 +1,278 @@
+// The commands of the editing release: reviews by agents and people, their findings, work
+// without the author and lessons.
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { Command } from './cli.js';
+import { requireConfig } from './config.js';
+import { BookError, EXIT, requireAuthor, type Io } from './io.js';
+import { parseNote, setFront } from './markdown.js';
+import { read, requireFile, write } from './project.js';
+import { mergeStyles } from './profiles.js';
+import { record } from './history.js';
+import { finishReview, openReview } from './stages.js';
+import { BLOCKERS, measure } from './checks/wording.js';
+import { withLock } from './lock.js';
+import { newBudget } from './spend.js';
+import { agentReview, AGENT_ROLES, type AgentRole } from './review/run.js';
+import { applyFindings, undo } from './review/apply.js';
+import { triage } from './review/triage.js';
+import { improve, requireRounds } from './review/improve.js';
+import { report } from './review/report.js';
+import { importComments } from './review/import.js';
+import { originOf, ORIGINS } from './review/store.js';
+import { receive, reply, send } from './external/exchange.js';
+import { draftStage } from './drafting.js';
+import { decideLesson, lessons } from './lessons.js';
+import { nextSteps, renderSteps, type Actor } from './next.js';
+
+const str = (v: string | boolean | undefined): string | undefined => (typeof v === 'string' ? v : undefined);
+const need = (v: string | undefined, usage: string): string => {
+  if (v === undefined) throw new BookError(`usage: book ${usage}`);
+  return v;
+};
+const print = (io: Io, lines: string[], code: number = EXIT.ok): number => {
+  for (const l of lines) io.out(l);
+  return code;
+};
+const list = (v: string | boolean | undefined): string[] | undefined => (typeof v === 'string' ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined);
+
+const usedNotes = (used: string[], ref: string): string =>
+  used.length ? `used ${used.join(', ')}` : `no note or source was used: link one to the chapter with a [[manuscript/${ref}]] link`;
+
+function wording(root: string, io: Io, ref: string, baseline: boolean): number {
+  const file = requireFile(root, ref);
+  const config = requireConfig(root);
+  const w = measure(file.text, mergeStyles(root, config.styles));
+  // @tg: implements:: [[openspec:wording-gate#Calibrated to the author]]
+  if (baseline) {
+    const name = `baseline-${file.id}`;
+    const limits = w.measures.filter((m) => !BLOCKERS.has(m.name)).map((m) => `  ${m.name}: ${m.rate}`);
+    write(root, `styles/${name}.md`, `---\ntype: StyleGuide\nlimits:\n${limits.join('\n')}\n---\n# Limits of ${file.id}\n\nMeasured from a chapter you consider your own voice.\n`);
+    return print(io, [`wrote styles/${name}.md with the limits of ${file.id}. It is not in force: add \`${name}\` to \`styles\` in book.config.yaml to use it.`]);
+  }
+  const out = [`${file.id}: ${w.words} words, per 1,000 words (a shorter chapter counts as 1,000)`];
+  for (const m of w.measures.filter((x) => x.count)) {
+    out.push(`${m.failed ? '✗' : ' '} ${m.name}: ${m.count} (${m.rate}${m.limit === undefined ? '' : `, limit ${m.limit}`}${BLOCKERS.has(m.name) ? ', none allowed' : ''})`);
+    out.push(...m.hits.map((h) => `    ${file.path}:${h.line}  ${h.text}${h.from ? `  [${h.from}]` : ''}`));
+  }
+  // @tg: implements:: [[openspec:wording-gate#Habits to read]]
+  for (const t of w.toRead.filter((x) => x.hits.length)) out.push(`? ${t.name}, for you to read:`, ...t.hits.map((h) => `    ${file.path}:${h.line}  ${h.text}`));
+  out.push(`rhythm (only to know): sentence variation ${w.rhythm.sentence_cv}, paragraph variation ${w.rhythm.paragraph_cv}, paragraphs of 3 to 5 sentences ${Math.round(w.rhythm.paragraphs_of_3_to_5 * 100)}%`);
+  out.push(w.ok ? 'ok' : 'the wording check fails');
+  return print(io, out, w.ok ? EXIT.ok : EXIT.problem);
+}
+
+export const EDITING_COMMANDS: Record<string, Command> = {
+  review: {
+    usage: 'review <chapter> --as <role> [--reader A] [--again] [--dry-run] | review --book --as continuity | review <chapter> --as <role> --by <name> [--finish]',
+    help: 'review by an agent, or open and finish one by a person (--by)',
+    values: ['as', 'by', 'reader'],
+    switches: ['finish', 'again', 'book', 'dry-run'],
+    pinned: true,
+    lock: false,
+    async run(a, io, root) {
+      const ref = a.flags.book ? null : need(a.positional[0], this.usage);
+      if (a.flags.finish) return print(io, [`finished ${await finishReview(root, io, ref!, { role: str(a.flags.as), by: str(a.flags.by) })}`]);
+      const role = need(str(a.flags.as), this.usage);
+      const by = str(a.flags.by);
+      if (by) {
+        const path = withLock(root, io, 'book review', () => openReview(root, io, ref!, { role, by, reader: str(a.flags.reader), extraRoles: [...AGENT_ROLES] }));
+        return print(io, [`opened ${path}`, `Write findings there, then run \`book review ${path.replace(/^reviews\//, '').replace(/\.md$/, '')} --finish\`.`]);
+      }
+      if (!(AGENT_ROLES as readonly string[]).includes(role)) {
+        throw new BookError(`an agent can review as ${AGENT_ROLES.join(', ')}; the ${role} review by an agent is clarity, then copy. For a person, add --by <name>`);
+      }
+      const done = agentReview(root, io, role as AgentRole, ref, { config: requireConfig(root), budget: newBudget(), again: a.flags.again === true, reader: str(a.flags.reader), dryRun: a.flags['dry-run'] === true });
+      return print(io, done.map((r) =>
+        r.input
+          ? `the ${role} review would read ${r.input.characters} characters: ${r.input.files.join(', ')}; nothing ran`
+          : r.skipped
+          ? `a current ${role} review of this text exists: ${r.path} (--again runs it anyway)`
+          : `${r.path}: ${r.findings} finding(s)${r.dropped ? `, ${r.dropped} dropped because the quote is not in the text` : ''}${r.rejected ? `, ${r.rejected} you rejected before` : ''}${r.cost === null ? '' : `, $${r.cost.toFixed(2)}`}`,
+      ));
+    },
+  },
+  wording: {
+    usage: 'wording <chapter> [--baseline]',
+    help: 'count habits that read as machine-written',
+    switches: ['baseline'],
+    run: (a, io, root) => wording(root, io, need(a.positional[0], 'wording <chapter>'), a.flags.baseline === true),
+  },
+  triage: {
+    usage: 'triage <chapter> [--list] [--accept ids] [--reject ids --reason R] [--defer ids] [--done ids] [--severity id=v] [--kind id=v] [--place id=quote]',
+    help: 'decide on open findings (author only)',
+    values: ['accept', 'reject', 'defer', 'done', 'reason', 'severity', 'kind', 'place'],
+    switches: ['list'],
+    pinned: true,
+    lock: false,
+    async run(a, io, root) {
+      const one = (v: string | boolean | undefined) => (typeof v === 'string' ? [v] : undefined);
+      const out = await triage(root, io, need(a.positional[0], this.usage), {
+        accept: list(a.flags.accept), reject: list(a.flags.reject), defer: list(a.flags.defer), done: list(a.flags.done),
+        reason: str(a.flags.reason), severity: list(a.flags.severity), kind: list(a.flags.kind), place: one(a.flags.place), list: a.flags.list === true,
+      });
+      return print(io, out);
+    },
+  },
+  apply: {
+    usage: 'apply <chapter> [--auto wording]',
+    help: 'make the changes of accepted findings, one reversible step each',
+    values: ['auto'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      if (a.flags.auto !== undefined && a.flags.auto !== 'wording') throw new BookError('--auto takes `wording` only');
+      const ref = need(a.positional[0], this.usage);
+      const r = applyFindings(root, io, ref, { auto: a.flags.auto === 'wording', config: requireConfig(root) });
+      const out = [
+        r.applied.length ? `applied ${r.applied.join(', ')}; undo one with \`book undo ${ref} <finding>\`` : 'nothing applied',
+        ...r.skipped.map((s) => `not applied ${s.id}: ${s.why}`),
+        ...(r.tasks ? [`${r.tasks} accepted finding(s) are yours to fix; mark them with \`book triage ${ref} --done <id>\``] : []),
+        ...(r.waiting ? [`${r.waiting} finding(s) wait for \`book triage ${ref}\``] : []),
+      ];
+      return print(io, out, r.skipped.length ? EXIT.problem : EXIT.ok);
+    },
+  },
+  undo: {
+    usage: 'undo <chapter> <finding>',
+    help: 'reverse one applied change and reopen its finding',
+    pinned: true,
+    run(a, io, root) {
+      const [ref, id] = [need(a.positional[0], this.usage), need(a.positional[1], this.usage)];
+      undo(root, io, ref, id);
+      return print(io, [`reversed ${id}; it is open again`]);
+    },
+  },
+  improve: {
+    usage: 'improve <chapter> [--auto wording] [--rounds N]',
+    help: 'review, apply and check again until the next gate or your turn',
+    values: ['auto', 'rounds'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      if (a.flags.auto !== undefined && a.flags.auto !== 'wording') throw new BookError('--auto takes `wording` only');
+      const r = improve(root, io, need(a.positional[0], this.usage), { auto: a.flags.auto === 'wording', rounds: requireRounds(str(a.flags.rounds)) });
+      return print(io, r.lines, r.code);
+    },
+  },
+  report: {
+    usage: 'report [chapter]',
+    help: 'write the findings and measures to reports/',
+    pinned: true,
+    run(a, io, root) {
+      const r = report(root, a.positional[0]);
+      return print(io, [r.text.trimEnd(), '', `written to ${r.path}`]);
+    },
+  },
+  send: {
+    usage: 'send <chapter>... --to <person> --as <role> [--format pdf|docx]',
+    help: 'write a file of each chapter for a person to mark; you send it',
+    values: ['to', 'as', 'format'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      need(a.positional[0], this.usage);
+      const sent = send(root, io, a.positional, { to: need(str(a.flags.to), this.usage), role: need(str(a.flags.as), this.usage), format: str(a.flags.format) });
+      return print(io, [...sent.map((s) => join(root, s.file)), `Send ${sent.length > 1 ? 'these files' : 'this file'} to ${sent[0]!.to} yourself; the tool sends nothing.`]);
+    },
+  },
+  receive: {
+    usage: 'receive <chapter> <file> [--by <name> --as <role>]',
+    help: 'turn a marked PDF or Word file, or a list of comments, into a review',
+    values: ['by', 'as'],
+    pinned: true,
+    lock: false,
+    async run(a, io, root) {
+      const [ref, file] = [need(a.positional[0], this.usage), need(a.positional[1], this.usage)];
+      if (/\.(md|markdown|csv)$/i.test(file)) {
+        const by = need(str(a.flags.by), this.usage);
+        const role = need(str(a.flags.as), this.usage);
+        const text = readFileSync(resolve(io.cwd, file), 'utf8');
+        const r = withLock(root, io, 'book receive', () => importComments(root, io, ref, file, text, { by, role }));
+        return print(io, [`${r.path}: ${r.findings} finding(s) by ${by}; see \`book triage ${ref}\``]);
+      }
+      const r = await receive(root, io, ref, file, { by: str(a.flags.by), role: str(a.flags.as) });
+      return print(io, [...(r.path ? [r.path] : []), ...r.messages]);
+    },
+  },
+  reply: {
+    usage: 'reply <chapter> --to <person> [--pdf]',
+    help: 'write the answers to an editor; --pdf also marks them on a PDF',
+    values: ['to'],
+    switches: ['pdf'],
+    pinned: true,
+    run(a, io, root) {
+      const r = reply(root, io, need(a.positional[0], this.usage), need(str(a.flags.to), this.usage), { pdf: a.flags.pdf === true });
+      return print(io, [join(root, r.path), ...(r.pdf ? [join(root, r.pdf)] : [])]);
+    },
+  },
+  next: {
+    usage: 'next [chapter] [--json] [--for tool|agent|author|editor]',
+    help: 'what each chapter needs next, and who acts',
+    values: ['for'],
+    switches: ['json'],
+    run(a, io, root) {
+      const actor = str(a.flags.for);
+      const want = actor === 'editor' ? 'outside editor' : actor;
+      if (want && !['tool', 'agent', 'author', 'outside editor'].includes(want)) throw new BookError('--for is one of tool, agent, author, editor');
+      const steps = nextSteps(root, io, a.positional[0] ? requireFile(root, a.positional[0]).id : undefined).filter((s) => !want || s.actor === (want as Actor));
+      // @tg: implements:: [[openspec:unattended-work#Next steps as data]]
+      if (a.flags.json) io.out(JSON.stringify({ version: 1, steps }, null, 2));
+      else print(io, renderSteps(steps));
+      return EXIT.ok;
+    },
+  },
+  outline: {
+    usage: 'outline <chapter>',
+    help: 'an agent proposes an outline from your notes',
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      const r = draftStage(root, io, 'outline', need(a.positional[0], this.usage));
+      return print(io, [usedNotes(r.used, a.positional[0]!), `proposed in ${r.path}; change it, then \`book approve\``, ...r.questions.map((q) => `question: ${q}`)]);
+    },
+  },
+  draft: {
+    usage: 'draft <chapter>',
+    help: 'an agent drafts an empty chapter after its outline, marking every gap',
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      const r = draftStage(root, io, 'draft', need(a.positional[0], this.usage));
+      return print(io, [usedNotes(r.used, a.positional[0]!), `drafted ${r.path}; the chapter is now recorded as AI-generated`, ...r.questions.map((q) => `question: ${q}`)]);
+    },
+  },
+  origin: {
+    usage: 'origin <chapter> [--set author|ai-assisted|ai-generated --reason R]',
+    help: 'who wrote the text (setting it is yours only)',
+    values: ['set', 'reason'],
+    pinned: true,
+    async run(a, io, root) {
+      const file = requireFile(root, need(a.positional[0], this.usage));
+      const to = str(a.flags.set);
+      if (!to) return print(io, [`${file.id}: ${originOf(file) || 'not recorded'}`]);
+      if (!(ORIGINS as readonly string[]).includes(to)) throw new BookError(`--set is one of ${ORIGINS.join(', ')}`);
+      const reason = need(str(a.flags.reason), this.usage);
+      await requireAuthor(io, `Record ${file.id} as ${to}?`, `book origin ${file.id} --set ${to} --reason "..."`);
+      write(root, file.path, setFront(read(root, file.path), { origin: to }));
+      record(root, io, { action: 'origin', target: file.path, was: String(parseNote(file.text).data.origin ?? ''), origin: to, reason });
+      return print(io, [`${file.id}: ${to}`]);
+    },
+  },
+  lesson: {
+    usage: 'lesson [list] | lesson adopt|discard <lesson>',
+    help: 'what repeated findings taught (deciding is yours only)',
+    pinned: true,
+    lock: false,
+    async run(a, io, root) {
+      const [verb, name] = a.positional;
+      if (!verb || verb === 'list') {
+        const all = lessons(root);
+        return print(io, all.length ? all.map((l) => `${l.name}  ${l.status}  ${l.rule}`) : ['no lesson yet; one is proposed when two chapters break the same rule']);
+      }
+      if (verb !== 'adopt' && verb !== 'discard') throw new BookError(`usage: book ${this.usage}`);
+      const l = await decideLesson(root, io, need(name, this.usage), verb === 'adopt' ? 'adopted' : 'retired');
+      return print(io, [`${l.name}: ${l.status}`]);
+    },
+  },
+};

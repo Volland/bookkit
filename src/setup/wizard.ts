@@ -12,7 +12,7 @@ import { programList } from '../build/programs.js';
 import { bookFiles, isPart, read, write } from '../project.js';
 import { context } from '../stages.js';
 import { stagesOf, unmet, type Stage } from '../gates.js';
-import { answersOf, GROUPS, groupSummary, questionsOf, QUESTIONS, WORKFLOWS, writesFor, type Answers, type Question } from './questions.js';
+import { answersOf, GROUPS, groupSummary, questionsOf, QUESTIONS, reviewsFor, workflowChanged, WORKFLOWS, writesFor, type Answers, type Question } from './questions.js';
 import { configText } from './configfile.js';
 
 interface Made {
@@ -38,6 +38,11 @@ export function parseAnswer(q: Question, raw: string, io: Io, answers: Answers):
     if (/^(y|yes|true)$/i.test(raw)) return true;
     if (/^(n|no|false)$/i.test(raw)) return false;
     throw valid();
+  }
+  if (q.kind === 'money') {
+    if (/^none$/i.test(raw)) return 0;
+    if (Number(raw) > 0) return Number(raw);
+    throw new BookError(`\`${raw}\` is not a valid ${q.option}; give an amount above 0, or \`none\``);
   }
   if (q.kind === 'list') {
     const items = raw.split(/[,\s]+/).filter(Boolean);
@@ -117,17 +122,18 @@ function listPrograms(io: Io, config: Config): void {
 const previewConfig = (answers: Answers): Config =>
   ({
     shops: answers.shops ?? ['leanpub', 'kdp'],
-    workflow: { name: answers.workflow ?? 'manual', reviews: WORKFLOWS[String(answers.workflow ?? 'manual')]!.reviews },
+    workflow: { name: answers.workflow ?? 'manual', reviews: reviewsFor(answers) },
   }) as Config;
 
 /** The summary with every answer and every later group; returns false when the author stops. */
 // @tg: implements:: [[openspec:book-setup#Summary that can be changed]]
 async function summary(io: Io, answers: Answers, opened: Set<string>, made: Made): Promise<boolean> {
-  const start = questionsOf('start').filter((q) => q.applies?.(answers) ?? true);
   for (;;) {
+    const start = questionsOf('start').filter((q) => q.applies?.(answers) ?? true);
+    for (const q of start) answers[q.key] ??= q.def?.(answers);
     io.out('');
-    start.forEach((q, i) => io.out(`  ${i + 1}. ${q.text}: ${show(answers[q.key]) || 'open'}${q.key === 'workflow' && answers.workflowChanged ? ' (changed)' : ''}`));
-    for (const g of GROUPS.filter((g) => questionsOf(g.name).length)) {
+    start.forEach((q, i) => io.out(`  ${i + 1}. ${q.text}: ${show(answers[q.key]) || 'open'}${q.key === 'workflow' && workflowChanged(answers) ? ' (changed)' : ''}`));
+    for (const g of GROUPS.filter((g) => questionsOf(g.name).some((q) => q.applies?.(answers) ?? true) && (!g.optional || opened.has(g.name)))) {
       io.out(`  ${g.name} (${opened.has(g.name) ? 'answered' : 'asked later'}): ${groupSummary(g.name, answers)}`);
     }
     const raw = (await io.ask('A number changes an answer, a group name opens it, `yes` writes, `no` stops: ')).trim().toLowerCase();
@@ -137,6 +143,8 @@ async function summary(io: Io, answers: Answers, opened: Set<string>, made: Made
     if (q) {
       answers[q.key] = await ask(io, q, answers, made);
       if (q.key === 'reader') opened.add('reader');
+      // A newly chosen workflow takes its own answers again.
+      if (q.key === 'workflow') for (const k of ['technical', 'beta', 'editorial']) delete answers[`${k}_review`];
       await askEarlyAccess(io, answers, made);
     } else if (questionsOf(raw).length && GROUPS.some((g) => g.name === raw)) {
       await askGroup(io, raw, answers, made);
@@ -200,14 +208,14 @@ export async function newBook(io: Io, o: NewOptions): Promise<string> {
     if (problem) throw new BookError(problem);
   } else {
     for (const q of questionsOf('start')) {
-      if (answers[q.key] !== undefined) continue;
+      if (answers[q.key] !== undefined || !(q.applies?.(answers) ?? true)) continue;
       if (q.key === 'early_access' && !(answers.shops as string[]).includes('leanpub')) answers[q.key] = false;
       else answers[q.key] = await ask(io, q, answers, made);
       if (q.key === 'reader') opened.add('reader');
     }
     await askEarlyAccess(io, answers, made);
     if (o.full) {
-      for (const g of GROUPS.filter((g) => questionsOf(g.name).length)) {
+      for (const g of GROUPS.filter((g) => !g.optional && questionsOf(g.name).length)) {
         await askGroup(io, g.name, answers, made);
         opened.add(g.name);
       }

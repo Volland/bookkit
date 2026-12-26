@@ -28,6 +28,8 @@ A stage runs in a temporary copy that holds only what its role may read. The too
 
 Rejected: trusting instructions such as "do not read chapter 5".
 
+**As built:** the run has no tools at all and returns JSON, so there is no copy to compare: the tool writes the allowed places itself. See `[[decisions#A stage answers with data]]`.
+
 ### Findings as checked data
 
 A reviewer returns JSON. The tool checks its shape, finds each quote in the chapter, drops findings without a match and writes the `BookReview` note, with the model, the run and the audience it was read as. The file stores the kinds of the ontology, and one table maps them to mechanical, wording, structure and factual. A finding's identity is a hash of role, kind and normalized quote, which lets a rejected one be recognized until the passage changes.
@@ -102,7 +104,7 @@ Rejected: asking once before upload, when nobody remembers which chapter was dra
 
 ## Open Questions
 
-- The default spending limits. They are set from the cost of the first real runs on the pilot book, before this release.
+- The default spending limits. They ship as provisional values (5 USD a command, 30 a month, 20 runs) and are to be set from the cost of runs on the pilot book, which does not exist yet.
 
 ## Risks / Trade-offs
 

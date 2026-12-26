@@ -8,7 +8,9 @@ import { EDGE_LINE, lines, noteTypes, parseEdges, parseNote, wordCount } from '.
 import { bookFiles, read, readIf, STAGED_ROLES, isPart, walk, type BookFile } from './project.js';
 import { eventsFor, matches, stillFinal } from './history.js';
 import { isCurrent, reviewsOf, unsettled, describeFinding, type Review } from './reviews.js';
-import { findAudience } from './profiles.js';
+import { findAudience, mergeStyles } from './profiles.js';
+import { failures, measure } from './checks/wording.js';
+import { changes, reaches } from './review/apply.js';
 import type { Io } from './io.js';
 
 export const CHAPTER_STAGES = ['idea', 'outline', 'draft', 'alpha', 'beta', 'editorial', 'final'] as const;
@@ -108,12 +110,52 @@ export interface ReviewRule {
 
 export const reviewRules: ((ctx: Ctx, rule: ReviewRule, r: Review) => string | null)[] = [];
 
+/** Where the workflow names a person, a review by an agent does not count. */
+// @tg: implements:: [[openspec:stage-gates#Reviewer condition]]
+reviewRules.push((ctx, rule, r) =>
+  r.agent && (ctx.config.workflow.reviews as Record<string, string>)[rule.role] === 'person' ? "is by an agent and the workflow names a person, so a person's review is missing" : null,
+);
+
+/** Copy must have read the text after the last change a clarity finding caused. */
+function copyAfterClarity(ctx: Ctx, r: Review): string | null {
+  const last = changes(ctx.root, ctx.file.path).filter((e) => e.role === 'clarity' || e.kind === 'clarity').at(-1);
+  if (!last) return null;
+  const read_ = r.reviewed.find((x) => x.target === ctx.file.path)?.fingerprint ?? '';
+  return reaches(ctx.root, ctx.file.path, String(last.fingerprint), read_) ? null : 'read the text before the last clarity change; ask for the copy review again';
+}
+
+// @tg: implements:: [[openspec:stage-gates#Editorial review by agents]]
+const editorialReview: Condition = {
+  id: 'review',
+  check(ctx) {
+    const person = reviewProblems(ctx, { role: 'editorial', otherReader: true });
+    if (!person.length || ctx.config.workflow.reviews.editorial === 'person') return person;
+    return [
+      ...reviewProblems(ctx, { role: 'clarity', otherReader: false }),
+      ...reviewProblems(ctx, { role: 'copy', otherReader: false, accept: copyAfterClarity }),
+    ];
+  },
+};
+
+// @tg: implements:: [[openspec:stage-gates#Wording condition]]
+const wording: Condition = {
+  id: 'wording',
+  check({ root, file, config }) {
+    try {
+      return failures(measure(file.text, mergeStyles(root, config.styles))).map((f) => `wording: ${f} (see \`book wording ${file.id}\`)`);
+    } catch (e) {
+      return [(e as Error).message];
+    }
+  },
+};
+
 /** Why no review of this role counts, or nothing when one does. */
 // @tg: implements:: [[openspec:stage-gates#Who may review]]
 export function reviewProblems(ctx: Ctx, rule: ReviewRule): string[] {
   const role = rule.role;
   const all = reviewsOf(ctx.root, ctx.file.path).filter((r) => r.role === role);
-  if (!all.length) return [`no ${role} review`];
+  const person = (ctx.config.workflow.reviews as Record<string, string>)[role] === 'person';
+  if (!all.length) return [`no ${role} review${person && role === 'editorial' ? ' by a person' : ''}`];
   const why: string[] = [];
   for (const r of all) {
     const bad =
@@ -176,7 +218,8 @@ const CHAPTER_GATES: Record<Exclude<Stage, 'idea'>, Condition[]> = {
   beta: [reviewCondition(() => ({ role: 'technical', otherReader: false }))],
   editorial: [reviewCondition((ctx) => ({ role: 'beta', otherReader: true, audience: primaryAudience(ctx) ?? undefined }))],
   final: [
-    reviewCondition(() => ({ role: 'editorial', otherReader: true })),
+    editorialReview,
+    wording,
     { id: 'author-approval', check: (ctx) => (approval(ctx, 'text') === 'current' ? [] : [`no approval of this text; run \`book approve ${ctx.file.id}\``]) },
   ],
 };
@@ -184,6 +227,7 @@ const CHAPTER_GATES: Record<Exclude<Stage, 'idea'>, Condition[]> = {
 const MATTER_GATE: Condition[] = [
   noTodo,
   listingsPass,
+  wording,
   { id: 'author-approval', check: (ctx) => (approval(ctx, 'text') === 'current' ? [] : [`no approval of this text; run \`book approve ${ctx.file.id}\``]) },
 ];
 

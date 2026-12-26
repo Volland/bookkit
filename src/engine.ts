@@ -11,6 +11,7 @@ import { releases } from './releases.js';
 import { build, buildRecords } from './build/index.js';
 import { bookStage } from './check.js';
 import { newQuestions } from './setup/wizard.js';
+import { installStages } from './agents/runner.js';
 
 interface Package {
   devDependencies?: Record<string, string>;
@@ -63,7 +64,7 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
     const installed = io.programs.version(name);
     if (installed && config.versions[name] && installed !== config.versions[name]) changes.push({ name, from: config.versions[name], to: installed });
   }
-  if (!changes.length) return ['nothing to upgrade'];
+  if (!changes.length) return installStages(root).length ? ['updated the agent and skill files in .claude/'] : ['nothing to upgrade'];
   for (const c of changes) io.out(`${c.name}: ${c.from} -> ${c.to}`);
 
   const oldCli = join(root, 'node_modules', 'bookkit', 'dist', 'cli.js');
@@ -88,6 +89,7 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
     else pkg.devDependencies = { ...pkg.devDependencies, bookkit: io.version };
     write(root, 'package.json', `${JSON.stringify(pkg, null, 2)}\n`);
   }
+  installStages(root);
   record(root, io, { action: 'upgrade', target: 'book', changes });
   const out = ['upgraded'];
   if (existsSync(join(root, 'engine'))) out.push('the book is ejected: its layout did not change');

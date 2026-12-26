@@ -11,7 +11,7 @@ import type { Config } from './config.js';
 export const KNOWN_LIMITS = new Set([
   'em_dashes', 'contrast_formulas', 'aphorisms', 'stock_phrases', 'filler_links', 'instant_answers',
   'question_runs', 'repeated_openers', 'mirrored_pairs', 'short_paragraphs', 'triplets',
-  'chat_leftovers', 'doubled_sentences', 'banned_words',
+  'chat_leftovers', 'doubled_sentences', 'banned_words', 'this_openers',
 ]);
 
 export interface Style {

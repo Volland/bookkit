@@ -10,12 +10,14 @@ export interface Workflow {
   description: string;
   reviews: Record<ReviewKind, 'person' | 'agent'>;
   programs: string[];
+  /** An outside editor does the editorial review on a PDF or Word file. */
+  editor?: boolean;
   /** Capabilities of the tool the workflow needs, such as agent stages. */
   needs?: string[];
 }
 
 /** What this version of the tool can run. */
-export const CAPABILITIES = new Set<string>();
+export const CAPABILITIES = new Set<string>(['agent-stages', 'outside-editor']);
 
 export const offeredWorkflows = (): string[] => Object.keys(WORKFLOWS).filter((n) => (WORKFLOWS[n]!.needs ?? []).every((c) => CAPABILITIES.has(c)));
 
@@ -23,7 +25,28 @@ export const offeredWorkflows = (): string[] => Object.keys(WORKFLOWS).filter((n
 // @tg: implements:: [[openspec:book-setup#Workflow choice]]
 export const WORKFLOWS: Record<string, Workflow> = {
   manual: { description: 'people do every review', reviews: { technical: 'person', beta: 'person', editorial: 'person' }, programs: [] },
+  // @tg: implements:: [[openspec:book-setup#Workflows with agents and editors]]
+  assisted: { description: 'agents do every review', reviews: { technical: 'agent', beta: 'agent', editorial: 'agent' }, programs: ['claude'], needs: ['agent-stages'] },
+  editor: { description: 'people do every review, an outside editor the editorial one', reviews: { technical: 'person', beta: 'person', editorial: 'person' }, programs: ['eddie'], editor: true, needs: ['outside-editor'] },
+  'assisted-editor': { description: 'agents do the technical and beta reviews, an outside editor the editorial one', reviews: { technical: 'agent', beta: 'agent', editorial: 'person' }, programs: ['claude', 'eddie'], editor: true, needs: ['agent-stages', 'outside-editor'] },
 };
+
+const REVIEWS: ReviewKind[] = ['technical', 'beta', 'editorial'];
+
+export const workflowOf = (answers: Answers): Workflow => WORKFLOWS[String(answers.workflow ?? 'manual')] ?? WORKFLOWS.manual!;
+
+/** Who does each review: the workflow, then any single answer that differs from it. */
+export const reviewsFor = (answers: Answers): Record<ReviewKind, 'person' | 'agent'> =>
+  Object.fromEntries(REVIEWS.map((k) => [k, answers[`${k}_review`] ?? workflowOf(answers).reviews[k]])) as Record<ReviewKind, 'person' | 'agent'>;
+
+export const workflowChanged = (answers: Answers): boolean => REVIEWS.some((k) => reviewsFor(answers)[k] !== workflowOf(answers).reviews[k]);
+
+const byPerson = (k: ReviewKind) => (a: Answers) => reviewsFor(a)[k] === 'person';
+const anyAgent = (a: Answers) => Object.values(reviewsFor(a)).includes('agent');
+
+const reviewQuestion = (k: ReviewKind): Question => ({
+  key: `${k}_review`, group: 'workflow', text: `Who does the ${k} review`, help: 'A person or an agent; this changes one answer of the workflow.', option: `${k}-review`, path: `workflow.reviews.${k}`, kind: 'choice', choices: () => ['person', 'agent'], def: (a) => workflowOf(a).reviews[k], release: '0.1.0',
+});
 
 export type Answers = Record<string, unknown>;
 
@@ -36,7 +59,8 @@ export interface Question {
   option: string;
   /** Config path the answer writes. */
   path: string;
-  kind: 'text' | 'choice' | 'list' | 'bool';
+  /** `money` is a number, or `none` for no limit, which is stored as 0. */
+  kind: 'text' | 'choice' | 'list' | 'bool' | 'money';
   choices?: (io: Io, answers: Answers) => string[];
   def?: (answers: Answers) => unknown;
   /** The release that added the question. */
@@ -57,10 +81,18 @@ export const QUESTIONS: Question[] = [
   { key: 'shops', group: 'start', text: 'Shops', help: 'leanpub sells early access; kdp sells Kindle and paperback.', option: 'shops', path: 'shops', kind: 'list', choices: () => ['leanpub', 'kdp'], def: () => ['leanpub', 'kdp'], release: '0.1.0' },
   { key: 'early_access', group: 'start', text: 'Early access', help: 'Sell the book while you write it (needs Leanpub).', option: 'early-access', path: 'early_access', kind: 'bool', def: (a) => hasShop(a, 'leanpub'), release: '0.1.0' },
   { key: 'workflow', group: 'start', text: 'Workflow', help: 'Who does the technical, beta and editorial review.', option: 'workflow', path: 'workflow', kind: 'choice', choices: () => offeredWorkflows(), def: () => 'manual', release: '0.1.0' },
+  // @tg: implements:: [[openspec:book-setup#Spending choices]]
+  { key: 'cost_command', group: 'start', text: 'Agent cost limit of one command, in dollars', help: 'No further agent run starts once a command spent this much; `none` for no limit.', option: 'cost-per-command', path: 'limits.command_usd', kind: 'money', def: () => 5, release: '0.1.0', applies: anyAgent },
+  { key: 'cost_month', group: 'start', text: 'Agent cost limit of one month, in dollars', help: 'Counted from the run records of this book; `none` for no limit.', option: 'cost-per-month', path: 'limits.month_usd', kind: 'money', def: () => 30, release: '0.1.0', applies: anyAgent },
   { key: 'promise', group: 'start', text: 'Promise of the book (optional)', help: 'What the reader can do after the book, in one sentence.', option: 'promise', path: 'promise', kind: 'text', def: () => '', release: '0.1.0' },
-  { key: 'technical_reviewer', group: 'reviewers', text: 'Technical reviewer', help: 'Who checks that the content is right; it may be you.', option: 'technical-reviewer', path: 'reviewers.technical', kind: 'text', def: () => '', release: '0.1.0' },
-  { key: 'beta_reviewer', group: 'reviewers', text: 'Beta reader', help: 'Somebody else who reads as the main reader.', option: 'beta-reviewer', path: 'reviewers.beta', kind: 'text', def: () => '', release: '0.1.0' },
-  { key: 'editorial_reviewer', group: 'reviewers', text: 'Editor', help: 'Somebody else who does the editorial review.', option: 'editorial-reviewer', path: 'reviewers.editorial', kind: 'text', def: () => '', release: '0.1.0' },
+  { key: 'technical_reviewer', group: 'reviewers', text: 'Technical reviewer', help: 'Who checks that the content is right; it may be you.', option: 'technical-reviewer', path: 'reviewers.technical', kind: 'text', def: () => '', release: '0.1.0', applies: byPerson('technical') },
+  { key: 'beta_reviewer', group: 'reviewers', text: 'Beta reader', help: 'Somebody else who reads as the main reader.', option: 'beta-reviewer', path: 'reviewers.beta', kind: 'text', def: () => '', release: '0.1.0', applies: byPerson('beta') },
+  { key: 'editorial_reviewer', group: 'reviewers', text: 'Editor', help: 'Somebody else who does the editorial review.', option: 'editorial-reviewer', path: 'reviewers.editorial', kind: 'text', def: () => '', release: '0.1.0', applies: byPerson('editorial') },
+  // @tg: implements:: [[openspec:book-setup#File format for editors]]
+  { key: 'editor_format', group: 'reviewers', text: 'File for the outside editor', help: 'Word lets the editor comment and track changes; PDF is for marks on the page.', option: 'editor-format', path: 'reviewers.editor_format', kind: 'choice', choices: () => ['docx', 'pdf'], def: () => 'docx', release: '0.1.0', applies: (a) => Boolean(workflowOf(a).editor) },
+  reviewQuestion('technical'),
+  reviewQuestion('beta'),
+  reviewQuestion('editorial'),
   { key: 'trim', group: 'layout', text: 'Page size', help: 'The KDP paperback trim size.', option: 'trim', path: 'layout.trim', kind: 'choice', choices: () => ['6x9in', '7x10in', '7.5x9.25in', '8.5x11in', '5.5x8.5in', '5x8in'], def: () => '6x9in', release: '0.1.0' },
   { key: 'interior', group: 'layout', text: 'Interior', help: 'bw is cheaper to print; color keeps color in the paperback.', option: 'interior', path: 'layout.interior', kind: 'choice', choices: () => ['bw', 'color'], def: () => 'bw', release: '0.1.0' },
   { key: 'paper', group: 'layout', text: 'Paper', help: 'white for technical books; cream is thicker.', option: 'paper', path: 'layout.paper', kind: 'choice', choices: () => ['white', 'cream'], def: () => 'white', release: '0.1.0' },
@@ -68,6 +100,8 @@ export const QUESTIONS: Question[] = [
 
 export interface Group {
   name: string;
+  /** Left out of `book new --full`: its answers come from another choice. */
+  optional?: boolean;
   /** Whether the moment the group matters has come, computed from stages and files like a gate. */
   due(root: string, config: Config): boolean;
 }
@@ -76,6 +110,7 @@ const PAST_ALPHA = ['alpha', 'beta', 'editorial', 'final'];
 
 // @tg: implements:: [[openspec:book-setup#Questions asked when they matter]]
 export const GROUPS: Group[] = [
+  { name: 'workflow', optional: true, due: () => false },
   { name: 'reviewers', due: (root) => bookFiles(root).some((f) => (f.role === 'chapter' || f.role === 'introduction') && PAST_ALPHA.includes(f.stage)) },
   { name: 'layout', due: (root) => hasPrintBuild(root) || bookFiles(root).some((f) => f.stage === 'final') },
 ];
@@ -88,8 +123,11 @@ export const groupSummary = (group: string, answers: Answers = {}): string =>
     .map((q) => `${q.text.toLowerCase()}: ${String(answers[q.key] ?? q.def?.(answers) ?? '') || 'open'}`)
     .join(', ');
 
+const asked = (group: string, answers: Answers): Question[] => questionsOf(group).filter((q) => q.applies?.(answers) ?? true);
+
 export function dueGroups(root: string, config: Config): { name: string; summary: string }[] {
-  return GROUPS.filter((g) => !config.answered.includes(g.name) && questionsOf(g.name).length && g.due(root, config)).map((g) => ({
+  const answers = answersOf(config);
+  return GROUPS.filter((g) => !config.answered.includes(g.name) && asked(g.name, answers).length && g.due(root, config)).map((g) => ({
     name: g.name,
     summary: groupSummary(g.name, answersOf(config)),
   }));
@@ -104,6 +142,7 @@ export function answersOf(config: Config): Answers {
     else if (q.key === 'reader') out[q.key] = config.audiences[0] ?? '';
     else out[q.key] = value;
   }
+  for (const k of REVIEWS) out[`${k}_review`] = config.workflow.reviews[k];
   return out;
 }
 

@@ -25,6 +25,8 @@ A workflow names who does each review and which abilities of the tool it needs, 
 
 [[src/setup/questions.ts#offeredWorkflows]].
 
+The editing release offers `manual`, `assisted`, `editor` and `assisted-editor`. Only workflows with an editor ask for the file format, and spending questions default to 5 USD a command, 30 a month and 20 runs.
+
 ## Nothing is written before the yes
 
 The wizard keeps a new profile and reader in memory until the summary is confirmed, and a later change is written only when confirmed and recorded.

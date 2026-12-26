@@ -13,6 +13,8 @@ export interface Program {
 export const PROGRAMS: Program[] = [
   { name: 'pandoc', purpose: 'turns Markdown into Typst and EPUB', install: 'brew install pandoc', needed: () => true },
   { name: 'typst', purpose: 'lays out the PDF files and placeholder covers', install: 'brew install typst', needed: () => true },
+  { name: 'claude', purpose: 'runs the agent stages (Claude Code)', install: 'npm install -g @anthropic-ai/claude-code', needed: (c) => Object.values(c.workflow.reviews).includes('agent') },
+  { name: 'eddie', purpose: 'reads the marks an editor puts in a PDF or Word file (Eddie Doc 1.5.0 or newer)', install: 'see https://github.com/Volland/eddie-doc', needed: (c) => c.workflow.name === 'editor' || c.workflow.name === 'assisted-editor' },
   { name: 'epubcheck', purpose: 'validates the EPUB; production of a KDP book needs it', install: 'brew install epubcheck', needed: (c) => c.shops.includes('kdp') },
 ];
 

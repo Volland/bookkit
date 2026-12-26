@@ -23,6 +23,7 @@ KDP asks publishers to declare AI-generated content, cover art included, so the 
 KDP counts text made by an AI tool as AI-generated even after substantial edits, and asks for it at publishing. AI editing of the author's own text needs no declaration.
 
 - constrains:: [[decisions#Origin of text is recorded]] {strength: must, source: "https://kdp.amazon.com/en_US/help/topic/G200672390"}
+- constrains:: [[openspec:agent-stages#Origin of text]] {strength: must}
 
 Read on 2026-12-26.
 
@@ -40,6 +41,7 @@ Manning's author guides and AI-report prompt belong to the publisher. The tool s
 
 - constrains:: [[decisions#Personal first, publishable later]] {strength: must}
 - constrains:: [[openspec:writing-profiles#Own words only]] {strength: must}
+- constrains:: [[openspec:wording-gate#Measured habits]] {strength: must}
 
 This includes the publisher's banned words in the author's earlier script, which stay in a private style file.
 
@@ -55,3 +57,10 @@ Leanpub builds from `manuscript/Book.txt` in its Markua dialect and would show l
 
 - constrains:: [[openspec:book-build#Markua dialect]] {strength: must}
 - constrains:: [[openspec:book-graph#Graph lines never reach readers]] {strength: must}
+
+## Agents write nothing themselves
+
+No agent run may change a file of the book. It gets copies of what its role reads, and the tool writes what it accepts.
+
+- constrains:: [[decisions#A stage answers with data]] {strength: must}
+- constrains:: [[openspec:agent-stages#Limited rights]] {strength: must}

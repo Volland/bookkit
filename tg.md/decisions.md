@@ -163,6 +163,14 @@ Mechanical edits apply automatically, wording edits wait for the author's triage
 
 Review, triage and apply are separate steps, and reviewer and rewriter are separate agents. The improve loop stops for triage by default. With automatic wording edits it ends when the gate passes, when nothing new above minor appears, or after three rounds. A round that pushes a measure over its limit is reverted, and rejected findings are not raised again. Agents never invent personal experience.
 
+## A stage answers with data
+
+An agent gets the files of its role in an empty folder and no tools. It returns JSON, and the tool checks it and writes what may change.
+
+- motivated_by:: [[decisions#Edit authority depends on the change]] {weight: primary}
+
+This replaces the first design, in which the agent edited a copy of the book and the tool compared the two. Rejected: that comparison, which has to judge every file afterwards, and instructions that ask an agent not to read ahead.
+
 ## Eddie Doc reads marked files
 
 Outside editors mark a PDF or Word file. The author's Eddie Doc finds the place of each mark, and the marks become findings in the same triage as those of agents.
