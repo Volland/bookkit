@@ -1,0 +1,42 @@
+---
+type: Constraint
+---
+# Constraints
+
+Rules set by platforms, publishers and tools that the design has to respect.
+
+## Spine width follows page count
+
+The KDP paperback spine is computed from the final page count, so a layout change in a published book also breaks its cover.
+
+- constrains:: [[decisions#Engine in the tool, version pinned per book]] {strength: must}
+
+## AI-generated images are declared to KDP
+
+KDP asks publishers to declare AI-generated content, cover art included, so the tool has to record how each cover was made.
+
+- constrains:: [[decisions#Typst sets cover text over AI art]] {strength: must}
+
+## AI-generated text is declared to KDP
+
+KDP counts text made by an AI tool as AI-generated even after substantial edits, and asks for it at publishing. AI editing of the author's own text needs no declaration.
+
+- constrains:: [[decisions#Origin of text is recorded]] {strength: must, source: "https://kdp.amazon.com/en_US/help/topic/G200672390"}
+
+Read on 2026-12-26.
+
+## Kindle price depends on other prices
+
+For the 70 percent royalty the Kindle price must be at least 20 percent below the print price on Amazon, and Amazon may match a lower price in another shop.
+
+- constrains:: [[openspec:leanpub-kit#Price plan]] {strength: must, source: "https://kdp.amazon.com/en_US/help/topic/G200634500"}
+
+Read on 2026-12-26. The price band and rates change, so the tool keeps them in dated data files.
+
+## Publisher guidance is not redistributed
+
+Manning's author guides and AI-report prompt belong to the publisher. The tool ships only rules rewritten in our own words.
+
+- constrains:: [[decisions#Personal first, publishable later]] {strength: must}
+
+This includes the publisher's banned words in the author's earlier script, which stay in a private style file.

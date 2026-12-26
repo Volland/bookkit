@@ -1,0 +1,4 @@
+# Local session state
+.omc/
+.DS_Store
+node_modules/
