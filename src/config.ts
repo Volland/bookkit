@@ -1,15 +1,19 @@
-import { MODEL_FORMS, parseModel, ROLES } from './agents/models.js';
+import { MODEL_FORMS, parseModel, roles } from './agents/models.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LineCounter, isMap, isScalar, parseDocument } from 'yaml';
+import { DEFAULT_PUBLISHER, DEFAULT_TYPE, extraReviews, flowOf, mainReviews, onlyPerson, publishersFor, PUBLISHERS, TYPES, type Flow } from './flows/index.js';
+import { workflowReviews } from './flows/workflows.js';
 import { BookError } from './io.js';
 
 export const CONFIG_FILE = 'book.config.yaml';
 
-export type ReviewKind = 'technical' | 'beta' | 'editorial';
 export type Shop = 'leanpub' | 'kdp';
 
 export interface Config {
+  /** How the text is made and reviewed, and who publishes it: src/flows/. */
+  type: string;
+  publisher: string;
   title: string;
   subtitle: string;
   author: string;
@@ -40,8 +44,9 @@ export interface Config {
   prices: { minimum: number; suggested: number; kindle: number; paperback: number; royalty: '35' | '70' };
   styles: string[];
   audiences: string[];
-  workflow: { name: string; reviews: Record<ReviewKind, 'person' | 'agent'> };
-  reviewers: Record<ReviewKind, string> & { editor_format: string };
+  /** Who does each main review of the type and each review the publisher adds. */
+  workflow: { name: string; reviews: Record<string, 'person' | 'agent'> };
+  reviewers: Record<string, string> & { editor_format: string };
   /** Cost limits for agent runs in dollars; 0 means none. `runs` applies when no cost is reported. */
   limits: { command_usd: number; month_usd: number; runs: number };
   /** The model of each agent role; `context` is the most tokens a local model is asked to hold. */
@@ -73,8 +78,11 @@ const num = (def: number): Field => ({ kind: 'number', def });
 const map = (): Field => ({ kind: 'map', def: {} });
 const list = (def: string[] = [], values?: readonly string[]): Field => ({ kind: 'strings', def, values });
 
-/** The whole config with its defaults. Later releases add their keys here. */
-export const SHAPE: Shape = {
+/** The whole config of a flow with its defaults. Later releases add their keys here. */
+// @tg: implements:: [[openspec:book-project#Review keys in the config]]
+export const shapeFor = (flow: Flow): Shape => ({
+  type: str(DEFAULT_TYPE),
+  publisher: str(DEFAULT_PUBLISHER),
   title: { kind: 'string', def: '', required: true },
   subtitle: str(),
   author: { kind: 'string', def: '', required: true },
@@ -101,17 +109,13 @@ export const SHAPE: Shape = {
   },
   kdp: { editions: list(['paperback', 'kindle'], ['paperback', 'kindle']), select: { kind: 'boolean', def: false } },
   prices: { minimum: num(19.99), suggested: num(29.99), kindle: num(9.99), paperback: num(34.99), royalty: str('70', ['35', '70']) },
-  styles: list(['technical']),
-  audiences: list(['software-engineers']),
+  styles: list(flow.type.defaults.styles),
+  audiences: list([flow.type.defaults.audience]),
   workflow: {
-    name: str('manual'),
-    reviews: {
-      technical: str('person', ['person', 'agent']),
-      beta: str('person', ['person', 'agent']),
-      editorial: str('person', ['person', 'agent']),
-    },
+    name: str(flow.publisher.workflows.default),
+    reviews: Object.fromEntries(Object.entries(workflowReviews(flow.publisher.workflows.default, flow)).map(([k, by]) => [k, str(by, ['person', 'agent'])])),
   },
-  reviewers: { technical: str(), beta: str(), editorial: str(), editor_format: str('docx', ['docx', 'pdf']) },
+  reviewers: { ...Object.fromEntries(mainReviews(flow).map((k) => [k, str()])), editor_format: str('docx', ['docx', 'pdf']) },
   limits: { command_usd: num(5), month_usd: num(30), runs: num(20) },
   agents: { default: str('claude'), roles: map(), ollama: { context: num(32768) } },
   figures: { palette: str('profile', ['profile', 'blue', 'teal', 'green', 'plum', 'slate']) },
@@ -123,7 +127,9 @@ export const SHAPE: Shape = {
   build: { running_title: str(), toc_skip: list(), syntaxes: list(), labels: map() },
   answered: list(),
   setup_version: str('0.1.0'),
-};
+});
+
+const oneOf = (names: string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : (names[0] ?? 'nothing'));
 
 export const isField = (f: Field | Shape): f is Field => typeof (f as Field).kind === 'string';
 
@@ -170,6 +176,13 @@ export function parseConfig(text: string): Loaded {
     return range ? counter.linePos(range[0]).line : 1;
   };
 
+  const word = (key: string): string | undefined => {
+    const v = isMap(doc.contents) ? doc.get(key) : undefined;
+    return typeof v === 'string' ? v : undefined;
+  };
+  const chosen = { type: word('type'), publisher: word('publisher') };
+  const flow = flowOf(chosen);
+
   const walk = (shape: Shape, node: unknown, path: string): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
     const seen = new Set<string>();
@@ -179,6 +192,11 @@ export function parseConfig(text: string): Loaded {
         const full = path ? `${path}.${key}` : key;
         const field = shape[key];
         seen.add(key);
+        if (!field && (path === 'workflow.reviews' || path === 'reviewers')) {
+          const extra = extraReviews(flow).includes(key) ? '; it runs on request and has no setting' : '';
+          errors.push({ line: lineOf(pair.key), message: `\`${full}\` is not a main review of a ${flow.type.name} book with the publisher ${flow.publisher.name}${extra}; use ${oneOf(Object.keys(shape))}` });
+          continue;
+        }
         if (!field) {
           const near = Object.keys(shape).sort((a, b) => distance(key, a) - distance(key, b))[0]!;
           const hint = distance(key, near) <= 3 ? `; did you mean \`${near}\`?` : '';
@@ -219,9 +237,19 @@ export function parseConfig(text: string): Loaded {
     return out;
   };
 
-  const config = walk(SHAPE, doc.contents, '') as Config;
+  const config = walk(shapeFor(flow), doc.contents, '') as Config;
   for (const key of ['title', 'author'] as const) {
     if (config[key] === '' && !errors.some((e) => e.message.includes(key))) errors.push({ line: 1, message: `\`${key}\` is empty` });
+  }
+  // @tg: implements:: [[openspec:book-flows#Type and publisher]]
+  const key = (...path: string[]): number => lineOf(doc.getIn(path, true));
+  if (!TYPES[config.type]) errors.push({ line: key('type'), message: `\`type\` cannot be \`${config.type}\`; this version knows ${Object.keys(TYPES).join(', ')}` });
+  if (!PUBLISHERS[config.publisher]) errors.push({ line: key('publisher'), message: `\`publisher\` cannot be \`${config.publisher}\`; this version knows ${Object.keys(PUBLISHERS).join(', ')}` });
+  else if (TYPES[config.type] && !publishersFor(config.type).includes(config.publisher)) {
+    errors.push({ line: key('publisher'), message: `the publisher \`${config.publisher}\` does not support \`type: ${config.type}\`; it supports ${flow.publisher.types.join(', ')}` });
+  }
+  for (const [kind, by] of Object.entries(config.workflow.reviews)) {
+    if (by === 'agent' && onlyPerson(flow, kind)) errors.push({ line: key('workflow', 'reviews', kind), message: `\`workflow.reviews.${kind}\` cannot be \`agent\`: the publisher ${flow.publisher.name} wants this review from a person` });
   }
   // @tg: implements:: [[openspec:agent-models#Model per role]]
   const at = (...keys: string[]): number => lineOf(doc.getIn(['agents', ...keys], true));
@@ -230,7 +258,7 @@ export function parseConfig(text: string): Loaded {
   };
   badModel('agents.default', config.agents.default, at('default'));
   for (const [role, value] of Object.entries(config.agents.roles)) {
-    if (!(ROLES as readonly string[]).includes(role)) errors.push({ line: at('roles', role), message: `unknown role \`agents.roles.${role}\`; use one of ${ROLES.join(', ')}` });
+    if (!roles().includes(role)) errors.push({ line: at('roles', role), message: `unknown role \`agents.roles.${role}\`; use one of ${roles().join(', ')}` });
     badModel(`agents.roles.${role}`, value, at('roles', role));
   }
   if (!(config.agents.ollama.context > 0)) errors.push({ line: at('ollama', 'context'), message: '`agents.ollama.context` must be above 0' });
@@ -250,7 +278,7 @@ export function requireConfig(root: string): Config {
   return config;
 }
 
-/** Change single values in place, keeping comments and every other value. Returns true when the file changed. */
+/** Change single values in place, or remove one with undefined, keeping comments and every other value. Returns true when the file changed. */
 export function editConfig(root: string, changes: [string, unknown][]): boolean {
   const file = join(root, CONFIG_FILE);
   const before = readFileSync(file, 'utf8');
@@ -259,6 +287,10 @@ export function editConfig(root: string, changes: [string, unknown][]): boolean 
   let changed = false;
   for (const [path, value] of changes) {
     const keys = path.split('.');
+    if (value === undefined) {
+      if (doc.hasIn(keys)) changed = doc.deleteIn(keys) || changed;
+      continue;
+    }
     if (JSON.stringify(getPath(current, path)) === JSON.stringify(value)) continue;
     const node = doc.createNode(value) as { flow?: boolean };
     if (Array.isArray(value)) node.flow = true;

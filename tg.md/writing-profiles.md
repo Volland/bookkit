@@ -20,6 +20,8 @@ A book names its audiences and one of them is primary. Chapters are reviewed as 
 
 - motivated_by:: [[decisions#Style guides and audiences are configuration]]
 
+The main reader of the setup becomes the primary one, and the others secondary: [[src/profiles.ts#markMainReader]]. The sample `newcomers` is marked secondary, so a book that chose it had none.
+
 The sample audiences are [[src/profiles.ts#loadAudiences]] input like any other; `book check` warns while the sample is still in use.
 
 ## The profile lives outside the book

@@ -1,15 +1,15 @@
 // One way to run an agent: the role sees only what it is given, returns data, and changes nothing.
 // The tool checks the data and writes the book.
-import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import type { Config } from '../config.js';
-import { BookError, EXIT, PKG_ROOT, type Io } from '../io.js';
-import { parseNote, sha } from '../markdown.js';
-import { walk } from '../project.js';
+import { requireConfig, type Config } from '../config.js';
+import { BookError, EXIT, type Io } from '../io.js';
+import { sha } from '../markdown.js';
 import { checkBudget, writeRun, type Budget, type RunRecord } from '../spend.js';
 import { askClaude, requireClaude } from './claude.js';
 import { modelFor } from './models.js';
-import { askOllama, requireModel } from './ollama.js';
+import { askOllama, fits, requireModel } from './ollama.js';
+import { instructions, syncRoles, syncSkills, type Installed } from './roles.js';
+
+export { instructions } from './roles.js';
 
 /** A named file the role may read. */
 export interface Input {
@@ -47,14 +47,6 @@ export interface Answer {
   model: string;
 }
 
-/** The instructions of a role: the copy in the book, else the one of the tool. */
-export function instructions(root: string, role: string): { text: string; model: string } {
-  const own = join(root, '.claude', 'agents', `book-${role}.md`);
-  const file = existsSync(own) ? own : join(PKG_ROOT, 'agents', `book-${role}.md`);
-  const note = parseNote(readFileSync(file, 'utf8'));
-  return { text: note.body.trim(), model: String(note.data.model ?? 'sonnet') };
-}
-
 /** Stop before any work when the model of a role cannot run. */
 export function requireAgent(io: Io, config: Config, role: string): void {
   const model = modelFor(config, role);
@@ -78,7 +70,7 @@ export function runStage<T>(root: string, io: Io, config: Config, budget: Budget
   const model = modelFor(config, stage.role);
   if (model.service === 'claude') requireClaude(io);
   const left = checkBudget(root, io, config, budget);
-  const role = instructions(root, stage.role);
+  const role = instructions(root, stage.role, io);
   const prompt = [
     role.text,
     `## Task\n\n${stage.task}`,
@@ -90,6 +82,8 @@ export function runStage<T>(root: string, io: Io, config: Config, budget: Budget
   const id = `${io.now().toISOString().replace(/[:.]/g, '-')}-${stage.role}-${process.pid}-${budget.runs + 1}`;
   const question: Question = { role: stage.role, prompt, inputs: stage.inputs, schema: stage.schema, left, timeout: Number(io.env.BOOKKIT_AGENT_TIMEOUT_MS ?? 900_000) };
   const answer = model.service === 'ollama' ? askOllama(io, config, model.name!, question) : askClaude(io, model.name ?? role.model, question);
+  // The program is asked for this form as well; the tool does not rely on it.
+  if (!answer.failed && !fits(answer.data, stage.schema)) answer.failed = 'the answer is not the data the stage asks for';
   budget.runs++;
   if (answer.cost === null) budget.unknown++;
   else budget.usd += answer.cost;
@@ -113,17 +107,7 @@ export function runStage<T>(root: string, io: Io, config: Config, budget: Budget
 
 /** Put the role and skill files into the book, so a conversation in Claude Code uses the same ones. */
 // @tg: implements:: [[openspec:agent-stages#One definition, two ways to run]]
-export function installStages(root: string): string[] {
-  const changed: string[] = [];
-  for (const dir of ['agents', 'skills']) {
-    for (const file of walk(join(PKG_ROOT, dir), '.')) {
-      const from = join(PKG_ROOT, dir, file);
-      const to = join(root, '.claude', dir, file);
-      if (existsSync(to) && readFileSync(to).equals(readFileSync(from))) continue;
-      mkdirSync(dirname(to), { recursive: true });
-      cpSync(from, to);
-      changed.push(`.claude/${dir}/${file.replace(/^\.\//, '')}`);
-    }
-  }
-  return changed;
+export function installStages(root: string, io: Io): Installed {
+  const [agents, skills] = [syncRoles(root, io, requireConfig(root)), syncSkills(root)];
+  return { changed: [...agents.changed, ...skills.changed], saved: [...agents.saved, ...skills.saved] };
 }

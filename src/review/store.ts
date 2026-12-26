@@ -1,7 +1,8 @@
 // What the tool knows about a finding beyond its line in the review note: the proposed text, the
 // number in an editor's file and where the mark stands. Decisions live only in the note.
 import { basename } from 'node:path';
-import { parseNote, setFront, searchable } from '../markdown.js';
+import { parseNote, setFront } from '../markdown.js';
+import { formatIn } from '../formats/index.js';
 import { bookFiles, read, readIf, write, type BookFile } from '../project.js';
 import { allReviews, updateFinding, type Finding, type Review } from '../reviews.js';
 
@@ -94,4 +95,4 @@ export const chaptersUpTo = (root: string, path: string): BookFile[] => {
   return all.slice(0, all.findIndex((f) => f.path === path) + 1);
 };
 
-export const chapterText = (root: string, path: string): string => searchable(read(root, path));
+export const chapterText = (root: string, path: string): string => formatIn(root).searchable(read(root, path));

@@ -1,7 +1,10 @@
 // Stage changes, approvals and overrides, one line each, kept in git with the book.
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanText, normalized, sha } from './markdown.js';
+import { sha } from './markdown.js';
+import { LAST_STAGE } from './flows/types.js';
+import { formatIn } from './formats/index.js';
+import { markua } from './formats/markua.js';
 import { read, readIf, write, type BookFile } from './project.js';
 import type { Io } from './io.js';
 
@@ -41,10 +44,11 @@ type Rules = (root: string, text: string) => string;
 /**
  * Each version of the rules says what counts as a change of published text. A stored fingerprint
  * is always compared with the rules it was made with, so an upgrade alone never reopens work.
+ * A version belongs to one format; another format adds its own.
  */
 // @tg: implements:: [[openspec:stage-gates#New conditions start at the next gate]]
 export const FINGERPRINT_RULES: Record<string, Rules> = {
-  v1: (_root, text) => sha(normalized(text)),
+  v1: (_root, text) => sha(markua.covered(text)),
 };
 let current = 'v1';
 export const currentRules = (): string => current;
@@ -73,7 +77,7 @@ export function matches(root: string, text: string, stored: unknown): boolean {
 /** Keep the published text behind a fingerprint, so a later change can be shown. */
 export function snapshot(root: string, text: string): string {
   const fp = fingerprint(root, text);
-  write(root, `.book/snapshots/${fp.replace(':', '-')}.txt`, cleanText(text));
+  write(root, `.book/snapshots/${fp.replace(':', '-')}.txt`, formatIn(root).text(text));
   return fp;
 }
 
@@ -89,13 +93,13 @@ export function recordedStage(root: string, target: string): string | undefined 
 /** Fingerprints under which a final chapter was accepted, the latest last. */
 export function acceptedText(root: string, target: string): string | undefined {
   return eventsFor(root, target)
-    .filter((e) => (e.action === 'advance' && e.to === 'final') || e.action === 'correct' || (e.action === 'approve' && e.what === 'final'))
+    .filter((e) => (e.action === 'advance' && e.to === LAST_STAGE) || e.action === 'correct' || (e.action === 'approve' && e.what === 'final'))
     .at(-1)?.fingerprint;
 }
 
 /** True when a final file still is the text that was accepted. */
 export function stillFinal(root: string, f: BookFile): boolean {
-  if (f.stage !== 'final') return false;
+  if (f.stage !== LAST_STAGE) return false;
   const accepted = acceptedText(root, f.path);
   return accepted !== undefined && matches(root, read(root, f.path), accepted);
 }

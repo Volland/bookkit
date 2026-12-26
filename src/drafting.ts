@@ -5,7 +5,8 @@ import { runStage } from './agents/runner.js';
 import { requireConfig } from './config.js';
 import { BookError, EXIT, type Io } from './io.js';
 import { fingerprint, record, snapshot } from './history.js';
-import { parseEdges, parseNote, setFront, wordCount } from './markdown.js';
+import { parseEdges, parseNote, setFront } from './markdown.js';
+import { formatOf } from './formats/index.js';
 import { findAudience, mergeStyles } from './profiles.js';
 import { read, readIf, requireFile, walk, write, type BookFile } from './project.js';
 import { outlinePath } from './gates.js';
@@ -28,7 +29,7 @@ function material(root: string, file: BookFile): { name: string; text: string }[
     .map((path) => ({ name: path, text: read(root, path) }));
 }
 
-function common(root: string, file: BookFile) {
+function common(root: string, file: BookFile, role: string) {
   const config = requireConfig(root);
   const audience = config.audiences[0] ?? null;
   const readers = audience && findAudience(root, audience);
@@ -38,7 +39,7 @@ function common(root: string, file: BookFile) {
       { name: 'promise.md', text: `Book: ${config.title}. ${config.promise}\nChapter ${file.id} "${file.title}": ${String(file.data.promise ?? '')}` },
       ...(readers ? [{ name: `audience-${audience}.md`, text: readFileSync(readers, 'utf8') }] : []),
       ...material(root, file),
-      ...lessonsInput(root, file, audience),
+      ...lessonsInput(root, file, audience, role),
     ],
   };
 }
@@ -67,11 +68,11 @@ export function draftStage(root: string, io: Io, stage: 'outline' | 'draft', ref
   const file = requireFile(root, ref);
   const allowed = stage === 'outline' ? ['idea', 'outline'] : ['draft'];
   if (!allowed.includes(file.stage)) throw new BookError(`${stage} help is for a chapter in ${allowed.join(' or ')}; ${file.id} is in ${file.stage}`, EXIT.problem);
-  const { config, inputs } = common(root, file);
+  const { config, inputs } = common(root, file, stage);
   const outline = outlinePath(root, file) ?? `notes/outlines/${file.id}-outline.md`;
   const written = parseNote(file.text).body.replace(/^#.*$/m, '');
   if (stage === 'draft') {
-    if (wordCount(written) > 30) throw new BookError(`${file.id} already has text; the draft stage writes only into an empty chapter`, EXIT.problem);
+    if (formatOf(config).words(written) > 30) throw new BookError(`${file.id} already has text; the draft stage writes only into an empty chapter`, EXIT.problem);
     inputs.push({ name: 'outline.md', text: readIf(root, outline) ?? '' });
     inputs.push({ name: 'style.md', text: mergeStyles(root, config.styles).styles.map((s) => s.rules).join('\n\n') });
   } else inputs.push({ name: `${file.id}.md`, text: file.text });

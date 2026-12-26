@@ -1,12 +1,15 @@
 // A chapter goes out to a person, comes back with marks, and gets an answer.
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
-import { requireConfig, type ReviewKind } from '../config.js';
+import { requireConfig, type Config } from '../config.js';
+import { deliveryOf, type FileKind } from './delivery.js';
+import { flowOf, mainReviews } from '../flows/index.js';
+import { formatOf } from '../formats/index.js';
+import { REVIEWS } from '../review/register.js';
 import { history, record, snapshot } from '../history.js';
 import { BookError, EXIT, today, type Io } from '../io.js';
-import { cleanText, setFront } from '../markdown.js';
+import { setFront } from '../markdown.js';
 import { read, requireFile, walk, write, type BookFile } from '../project.js';
 import { allReviews, findingLine, reviewerNote, writeReview, type Finding, type Review } from '../reviews.js';
 import { primaryAudience } from '../gates.js';
@@ -15,18 +18,16 @@ import { withLock } from '../lock.js';
 import { locate, identity } from '../review/findings.js';
 import { chapterText, extras, saveExtras, type Extra } from '../review/store.js';
 import { changes } from '../review/apply.js';
-import { answerPdf, readMarks, requireEddie, type Mark } from './eddie.js';
+import type { Mark } from './eddie.js';
 
 export const SENT = '.book/sent';
-export type Format = 'pdf' | 'docx';
-const ROLES: ReviewKind[] = ['technical', 'beta', 'editorial'];
 
 export interface Sent {
   id: string;
   to: string;
-  role: ReviewKind;
+  role: string;
   date: string;
-  format: Format;
+  format: FileKind;
   chapter: string;
   fingerprint: string;
   file: string;
@@ -40,40 +41,25 @@ export const sendings = (root: string): Sent[] =>
     .map((f) => JSON.parse(read(root, f)) as Sent)
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id, undefined, { numeric: true }));
 
-/** The text as readers see it, without the block attributes of Markua. */
-export function readerText(chapter: string): string {
-  return `${cleanText(chapter)
-    .split('\n')
-    .filter((l) => !/^\{[^}]*\}\s*$/.test(l))
-    .map((l) => l.replace(/^([ABDEITWXQ])> ?/, '> '))
-    .join('\n')
-    .trim()}\n`;
-}
-
-/** A Word or PDF file of one text, through Pandoc (and Typst for PDF). */
-export function renderChapter(root: string, io: Io, text: string, out: string): void {
-  const needed = out.endsWith('.pdf') ? ['pandoc', 'typst'] : ['pandoc'];
-  const missing = needed.filter((p) => io.programs.version(p) === null);
-  if (missing.length) throw new BookError(`${missing.join(' and ')} not installed`, EXIT.failed);
-  mkdirSync(dirname(out), { recursive: true });
-  const args = ['-f', 'markdown-citations', '-o', out, '--resource-path', `${join(root, 'manuscript')}:${join(root, 'manuscript', 'images')}`];
-  // Pandoc's Typst template needs a font named; this one is built into Typst.
-  if (out.endsWith('.pdf')) args.push('--pdf-engine=typst', '-V', 'mainfont=Libertinus Serif');
-  execFileSync('pandoc', args, { input: text, env: io.env, stdio: ['pipe', 'ignore', 'pipe'] });
-}
-
 export interface SendOptions {
   to: string;
   role: string;
   format?: string;
 }
 
+/** A person reads for one of the reviews that open a gate. */
+function requireRole(config: Config, role: string): void {
+  const known = mainReviews(flowOf(config));
+  if (!known.includes(role)) throw new BookError(`--as must be one of ${known.join(', ')}`);
+}
+
 // @tg: implements:: [[openspec:external-review#Send a chapter out]]
 export function send(root: string, io: Io, refs: string[], o: SendOptions): Sent[] {
   const config = requireConfig(root);
-  if (!ROLES.includes(o.role as ReviewKind)) throw new BookError(`--as must be one of ${ROLES.join(', ')}`);
-  const format = (o.format ?? config.reviewers.editor_format) as Format;
-  if (format !== 'pdf' && format !== 'docx') throw new BookError('--format must be pdf or docx');
+  requireRole(config, o.role);
+  const delivery = deliveryOf(config);
+  const format = (o.format ?? config.reviewers.editor_format) as FileKind;
+  if (!delivery.kinds.includes(format)) throw new BookError(`--format must be ${delivery.kinds.join(' or ')}`);
   const files = refs.map((r) => requireFile(root, r));
   return withLock(root, io, 'book send', () =>
     files.map((file) => {
@@ -81,9 +67,9 @@ export function send(root: string, io: Io, refs: string[], o: SendOptions): Sent
       let n = 1;
       while (existsSync(join(root, SENT, `${base}-${n}.json`))) n++;
       const out = `dist/send/${base}-${n}.${format}`;
-      const text = readerText(file.text);
-      renderChapter(root, io, text, join(root, out));
-      const sent: Sent = { id: `${base}-${n}`, to: o.to, role: o.role as ReviewKind, date: io.now().toISOString(), format, chapter: file.path, fingerprint: snapshot(root, file.text), file: out, text };
+      const text = formatOf(config).reader(file.text);
+      delivery.make(root, io, text, join(root, out));
+      const sent: Sent = { id: `${base}-${n}`, to: o.to, role: o.role, date: io.now().toISOString(), format, chapter: file.path, fingerprint: snapshot(root, file.text), file: out, text };
       write(root, `${SENT}/${sent.id}.json`, `${JSON.stringify(sent, null, 2)}\n`);
       record(root, io, { action: 'send', target: file.path, to_person: o.to, role: o.role, format, fingerprint: sent.fingerprint });
       return sent;
@@ -157,17 +143,19 @@ export async function receive(root: string, io: Io, ref: string, path: string, o
   const by = o.by ?? sent?.to;
   const role = o.role ?? sent?.role;
   if (!by || !role) throw new BookError(`no record of sending ${file.id}; say who marked it with --by <name> --as <role>`, EXIT.failed);
-  if (!ROLES.includes(role as ReviewKind)) throw new BookError(`--as must be one of ${ROLES.join(', ')}`);
-  requireEddie(io);
+  const config = requireConfig(root);
+  requireRole(config, role);
+  const delivery = deliveryOf(config);
+  delivery.requireReader(io);
 
   const dir = `.book/eddie/${sent?.id ?? `${file.id}-${slug(by)}-unsent`}-${sha.slice(0, 8)}`;
   const work = join(root, dir);
   try {
     mkdirSync(work, { recursive: true });
     const marked = `marked${extname(source).toLowerCase()}`;
-    writeFileSync(join(work, 'chapter.md'), sent?.text ?? readerText(file.text));
+    writeFileSync(join(work, 'chapter.md'), sent?.text ?? formatOf(config).reader(file.text));
     copyFileSync(source, join(work, marked));
-    const weighed = readMarks(io, realpathSync(work), 'chapter.md', marked).map((m) => weigh(root, file, m, role));
+    const weighed = delivery.marks(io, realpathSync(work), 'chapter.md', marked).map((m) => weigh(root, file, m, role));
     const counts = { placed: count(weighed, 'placed'), uncertain: count(weighed, 'uncertain'), unplaced: count(weighed, 'unplaced') };
 
     // @tg: implements:: [[openspec:external-review#Receive a marked file]]
@@ -194,7 +182,7 @@ export async function receive(root: string, io: Io, ref: string, path: string, o
         write(root, review.path, setFront(text, { files: [...((review.data.files as string[]) ?? []), sha] }));
         out = review;
       } else {
-        const audience = role === 'beta' ? (primaryAudience({ root, config: requireConfig(root) }) ?? undefined) : undefined;
+        const audience = REVIEWS[role]?.audience === 'each' ? (primaryAudience({ root, config }) ?? undefined) : undefined;
         out = {
           path: writeReview(
             root,
@@ -260,13 +248,15 @@ export function reply(root: string, io: Io, ref: string, to: string, o: { pdf?: 
   if (!o.pdf) return { path };
   const review = [...reviews].reverse().find((r) => String(r.data.work ?? '') && existsSync(join(root, String(r.data.work), 'marked.pdf')));
   if (!review) throw new BookError(`the report is in ${path}. A PDF with answers needs a marked PDF from ${to}`, 1);
-  requireEddie(io);
+  const config = requireConfig(root);
+  const delivery = deliveryOf(config);
+  delivery.requireReader(io);
   const work = realpathSync(join(root, String(review.data.work)));
-  renderChapter(root, io, readFileSync(join(work, 'chapter.md'), 'utf8'), join(work, 'fresh.pdf'));
+  delivery.make(root, io, readFileSync(join(work, 'chapter.md'), 'utf8'), join(work, 'fresh.pdf'));
   const pdf = `dist/send/${file.id}-${slug(to)}-answers.pdf`;
   mkdirSync(join(root, dirname(pdf)), { recursive: true });
-  const author = loadProfile(io, requireConfig(root).author).name;
-  answerPdf(io, work, 'chapter.md', 'fresh.pdf', join(realpathSync(root), pdf), replies.filter((r) => r.review.id === review.id), author);
+  const author = loadProfile(io, config.author).name;
+  delivery.answer(io, work, 'chapter.md', 'fresh.pdf', join(realpathSync(root), pdf), replies.filter((r) => r.review.id === review.id), author);
   return { path, pdf };
 }
 

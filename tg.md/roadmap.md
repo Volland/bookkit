@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first five are shipped; the others are notes until their start condition is met.
+The order of releases and the ideas that wait. The first five are shipped, the next three are proposed, and the others wait for their start condition.
 
 ## Foundation release
 
@@ -31,6 +31,32 @@ Adds the Leanpub kit, the KDP package, editions and the shop questions of the se
 Lets each agent role run on Claude or on a local Ollama model, with Claude as the default. Shipped in 0.2.0 and archived in `openspec/changes/archive/`.
 
 It rests on [[decisions#A role can run on a local model]].
+
+## Book flows release
+
+Gives each book a type and a publisher as two separate choices, with technical and self-published as defaults that keep today's behavior. Shipped in 0.3.0 from `openspec/changes/book-flows/`.
+
+The type decides stages, reviews, chapter gates and instructions; the publisher decides format, outputs, rounds, book stages and shop questions, and knows chapters only by the milestones drafted, readable and final. Every type shares idea, outline, draft and final and chooses the stages between. Five definitions are written before the interface is fixed, and formats and files for editors move behind adapters. See [[book-flows]], [[role-instructions]] and [[decisions#Book type and publisher are two choices]].
+
+## Manning manuscript release
+
+Opens the author's real Manning book in the tool, with AsciiDoc chapters that stay free of tool data. Release 0.4.0, proposed in `openspec/changes/manning-manuscript/`, not built yet.
+
+It comes after the book flows release. `book adopt` is tried on a copy first. Files for editors are still made outside the tool.
+
+## Manning rounds release
+
+Takes a Manning book through rounds with several people until it is published. Release 0.5.0, proposed in `openspec/changes/manning-rounds/`, not built yet.
+
+The development editor reads the first draft, the closing round answers every mark, the whole manuscript is read before acceptance, and copyedits and proofs leave chapters final. Its book stage accepted has to be in the `techbook` ontology of Typed Graph first, see [[decisions#The graph and its ontology come from Typed Graph]].
+
+## More book types
+
+Nonfiction and then fiction, each as a new book type. Notes only: each starts when the author has a real book of that kind to try it on.
+
+- **Nonfiction:** close to technical. A fact check takes the place of the technical review, and claims need sources.
+- **Fiction:** characters, world rules, timeline and plot threads as notes; a story edit and a continuity review of the full draft. Its main gates belong to the whole book, which the Manning rounds release tries first.
+- **Packt:** a third publisher, with Word files and tracked changes as the format of the round.
 
 ## Book factory
 
@@ -62,6 +88,6 @@ It rests on [[decisions#Outside runners sit on top of the tool]].
 Ideas without a change. Each needs a real case from a book before it is specified.
 
 - **Several books in one view:** `book next` across books, when two books are in work at the same time.
-- **One marked file for the whole book:** split by chapter on receipt, when an editor asks for one file.
+- **One marked file for the whole book:** split by chapter on receipt, when an editor asks for one file. Manning's page proofs may be the first case.
 - **Other languages:** a translated edition linked to its original, when a translation is planned.
 - **Printed index:** open in the foundation design until the pilot decides.

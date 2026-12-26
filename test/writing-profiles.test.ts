@@ -38,6 +38,23 @@ describe('audiences', () => {
     const r = await b.run('check');
     expect(r.code).toBe(1);
     expect(r.out).toContain('exactly one primary audience and names 0');
+    expect(r.out).toContain('set `priority: primary` in audiences/newcomers.md');
+  });
+
+  // @tg: verifies:: [[openspec:writing-profiles#Audiences]]
+  it('makes the main reader the primary audience, whichever sample is chosen', async () => {
+    const b = await newBook({ args: ['--audience', 'newcomers'] });
+    expect(b.data('audiences/newcomers.md').priority).toBe('primary');
+    await ok(b.run('check'));
+
+    const c = await newBook();
+    c.write('audiences/students.md', c.read('audiences/software-engineers.md').replace('priority: primary', 'priority: secondary'));
+    c.set({ audiences: ['software-engineers', 'students'] });
+    c.io.answers.push('3', 'newcomers', 'yes');
+    const at = (await c.yes('setup')).out;
+    expect(at).toContain('changed: audiences');
+    expect(['newcomers', 'students'].map((a) => c.data(`audiences/${a}.md`).priority)).toEqual(['primary', 'secondary']);
+    await ok(c.run('check'));
   });
 
   // @tg: verifies:: [[openspec:writing-profiles#Audiences#Known ideas]]

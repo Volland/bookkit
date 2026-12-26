@@ -33,4 +33,4 @@ Front matter, typed edges, link sections and author notes are removed from prose
 
 - motivated_by:: [[decisions#Books are written in Markua]]
 
-[[src/markdown.ts#cleanText]]. A build fails when graph syntax would remain.
+[[src/formats/markua.ts#cleanText]]. A build fails when graph syntax would remain.

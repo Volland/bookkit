@@ -7,6 +7,7 @@ import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { BookError, EXIT, realIo, type Io } from './io.js';
 import { findRoot } from './project.js';
 import { requireConfig } from './config.js';
+import { COMMAND_GROUPS, flowOf, usesAgents } from './flows/index.js';
 import { add, sync } from './book.js';
 import { check, exitFor, render } from './check.js';
 import { status, trace } from './status.js';
@@ -15,9 +16,11 @@ import { advance, advanceBook, approve, back, chapterHistory, confirmOverride, c
 import { release } from './release.js';
 import { build, TARGETS, type Target } from './build/index.js';
 import { programList } from './build/programs.js';
+import { syncRoles } from './agents/roles.js';
 import { checkPinned, eject, upgrade } from './engine.js';
 import { confirmByHand, newBook, setup, SETUP_OPTIONS } from './setup/wizard.js';
-import { QUESTIONS } from './setup/questions.js';
+import { allOptions } from './setup/questions.js';
+import { flowLines, flowView } from './flow.js';
 import { withLock } from './lock.js';
 import { whoRuns } from './agents/models.js';
 import { EDITING_COMMANDS } from './commands.js';
@@ -37,6 +40,8 @@ export interface Command {
   pinned?: boolean;
   /** False when the command takes the lock itself, around its writes only. */
   lock?: boolean;
+  /** The group of commands it belongs to; a publisher that does not offer it refuses the command. */
+  group?: string;
   /** Needs no book folder. */
   anywhere?: boolean;
   run(args: Args, io: Io, root: string): Promise<number> | number;
@@ -56,15 +61,16 @@ export const COMMANDS: Record<string, Command> = {
   new: {
     usage: 'new <folder> [--title T] [--profile P] [...] [--yes] [--full]',
     help: 'create a book, asking a few questions',
-    values: QUESTIONS.map((q) => q.option),
+    // Read when it runs: the options depend on the types and publishers.
+    get values() { return allOptions(); },
     switches: ['yes', 'full'],
     anywhere: true,
     async run(a, io) {
       const folder = need(a.positional[0], this.usage);
-      const given = Object.fromEntries(QUESTIONS.flatMap((q) => (typeof a.flags[q.option] === 'string' ? [[q.option, a.flags[q.option] as string]] : [])));
+      const given = Object.fromEntries(allOptions().flatMap((q) => (typeof a.flags[q] === 'string' ? [[q, a.flags[q] as string]] : [])));
       const dir = await newBook(io, { folder, given, yes: a.flags.yes === true, full: a.flags.full === true });
       const config = requireConfig(dir);
-      const agents = Object.values(config.workflow.reviews).includes('agent') ? [`${whoRuns(config)} \`book setup models\` offers a local model for the copy check.`] : [];
+      const agents = usesAgents(config) ? [`${whoRuns(config)} \`book setup models\` offers a local model for the copy check.`] : [];
       return print(io, [`Created ${dir}`, ...agents, 'Next: cd into it, write in manuscript/, then `book check` and `book status`.']);
     },
   },
@@ -98,7 +104,9 @@ export const COMMANDS: Record<string, Command> = {
     help: 'refresh the reading order, dashboard and listings',
     pinned: true,
     run(_a, io, root) {
-      const changed = sync(root);
+      const roles = syncRoles(root, io, requireConfig(root));
+      const changed = [...sync(root), ...roles.changed];
+      for (const s of roles.saved) io.out(s);
       return print(io, changed.length ? changed.map((f) => `updated ${f}`) : ['already in sync']);
     },
   },
@@ -113,6 +121,15 @@ export const COMMANDS: Record<string, Command> = {
     },
   },
   status: { usage: 'status', help: 'stages, words, reviews, shops and queries', run: (_a, io, root) => print(io, status(root, io)) },
+  flow: {
+    usage: 'flow [--json]',
+    help: 'the stages, conditions and reviews of this book, and who does them',
+    switches: ['json'],
+    run(a, io, root) {
+      const config = requireConfig(root);
+      return print(io, a.flags.json ? [JSON.stringify({ version: 1, ...flowView(config) }, null, 2)] : flowLines(config));
+    },
+  },
   trace: { usage: 'trace <chapter>', help: 'what is behind a chapter', run(a, io, root) { return print(io, trace(root, need(a.positional[0], this.usage))); } },
   style: { usage: 'style', help: 'the rules and limits in force', run: (_a, io, root) => print(io, describeStyles(root, requireConfig(root))) },
   advance: {
@@ -185,7 +202,10 @@ export const COMMANDS: Record<string, Command> = {
     run(a, io, root) {
       const which = need(a.positional[0], this.usage);
       if (which !== 'all' && !TARGETS.includes(which as Target)) throw new BookError(`usage: book ${this.usage}`);
-      for (const r of build(root, io, which === 'all' ? TARGETS : [which as Target])) {
+      const { publisher } = flowOf(requireConfig(root));
+      const offered = TARGETS.filter((t) => publisher.outputs.includes(t));
+      if (which === 'all' ? !offered.length : !offered.includes(which as Target)) throw new BookError(`the publisher ${publisher.name} has no output ${which}; it has ${publisher.outputs.join(', ') || 'none'}. Nothing was built`, EXIT.problem);
+      for (const r of build(root, io, which === 'all' ? offered : [which as Target])) {
         io.out(`${r.target}: ${r.path}${r.pages ? `, ${r.pages} pages` : ''}, ${(r.size / 1024).toFixed(0)} KB${r.placeholder ? ' (placeholder cover)' : ''}`);
         for (const w of r.warnings) io.out(`  warning: ${w}`);
       }
@@ -193,6 +213,7 @@ export const COMMANDS: Record<string, Command> = {
     },
   },
   release: {
+    group: 'shops',
     usage: 'release leanpub|kdp',
     help: 'check, build and record a release',
     pinned: true,
@@ -208,13 +229,21 @@ export const COMMANDS: Record<string, Command> = {
       return print(io, await upgrade(root, io));
     },
   },
-  eject: { usage: 'eject', help: 'copy the layout engine into the book', pinned: true, run: (_a, io, root) => print(io, eject(root)) },
+  eject: { group: 'layout', usage: 'eject', help: 'copy the layout engine into the book', pinned: true, run: (_a, io, root) => print(io, eject(root)) },
   ...EDITING_COMMANDS,
 };
 
 export function help(): string {
   const width = Math.max(...Object.keys(COMMANDS).map((k) => k.length));
   return ['book: create, check, track and build a technical book', '', ...Object.entries(COMMANDS).map(([n, c]) => `  ${n.padEnd(width)}  ${c.help}\n  ${' '.repeat(width)}  book ${c.usage}`)].join('\n');
+}
+
+/** A command of another publisher would work on things this book does not have. */
+// @tg: implements:: [[openspec:book-flows#Commands a publisher offers]]
+function requireOffered(root: string, name: string, group: string): void {
+  const { publisher } = flowOf(requireConfig(root));
+  if (publisher.commands.includes(group)) return;
+  throw new BookError(`\`book ${name}\` is not for a book with the publisher ${publisher.name}: ${COMMAND_GROUPS[group]}. Nothing changed`, EXIT.problem);
 }
 
 export async function main(argv: string[], io: Io = realIo()): Promise<number> {
@@ -242,6 +271,7 @@ export async function main(argv: string[], io: Io = realIo()): Promise<number> {
     const args: Args = { positional: parsed.positionals, flags: parsed.values as Args['flags'] };
     const root = command.anywhere ? io.cwd : findRoot(io.cwd);
     if (command.pinned) checkPinned(root, io);
+    if (command.group) requireOffered(root, name, command.group);
     // @tg: implements:: [[openspec:unattended-work#Commands without a person]]
     if (!command.pinned || command.lock === false) return await command.run(args, io, root);
     return await withLock(root, io, `book ${name}`, () => command.run(args, io, root));

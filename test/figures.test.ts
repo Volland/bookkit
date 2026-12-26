@@ -245,7 +245,16 @@ describe('figures in the book', () => {
     for (const pdf of ['test-book-kdp.pdf', 'test-book-screen.pdf']) expect(pdfText(dist(pdf)), pdf).toContain('Sender');
     expect(epubText(dist('test-book.epub'))).toMatch(/<(img|svg)[^>]*/);
     expect(sh('unzip', ['-l', dist('test-book.epub')])).toMatch(/media\/.*\.(svg|png)/);
-    expect(existsSync(dist('leanpub/manuscript/resources/queue.png')) || sh('find', [dist('leanpub'), '-name', 'queue.*']).trim() !== '').toBe(true);
+    // Leanpub finds `images/queue.png` of the text in resources/images/ and nowhere else.
+    expect(b.read('dist/leanpub/manuscript/01-introduction.md')).toContain('](images/queue.png)');
+    expect(existsSync(dist('leanpub/manuscript/resources/images/queue.png'))).toBe(true);
+  }, 120_000);
+
+  it('warns about an image that Leanpub cannot read', async () => {
+    const b = await drawn();
+    await ok(b.run('figures'));
+    b.write('manuscript/01-introduction.md', b.read('manuscript/01-introduction.md').replace('](images/', '](../manuscript/images/'));
+    expect((await ok(b.run('build', 'leanpub'))).out).toContain('Leanpub does not read the image ../manuscript/images/queue.png');
   }, 120_000);
 });
 

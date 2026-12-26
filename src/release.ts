@@ -7,13 +7,9 @@ import { fingerprint, record, snapshot, stillFinal } from './history.js';
 import { addRelease, lastRelease, type Release } from './releases.js';
 import { bookStage } from './check.js';
 import { formatsFor } from './stages.js';
+import { bookStages, flowOf } from './flows/index.js';
 import { build, OUT } from './build/index.js';
 import { proofProblems } from './publish/proof.js';
-
-const FROM: Record<Shop, string[]> = {
-  leanpub: ['early-access', 'complete', 'production', 'published'],
-  kdp: ['production', 'published'],
-};
 
 export type ReleaseCheck = (root: string, io: Io, shop: Shop) => string[];
 export const releaseChecks: ReleaseCheck[] = [];
@@ -25,8 +21,12 @@ export function release(root: string, io: Io, shop: string): Release {
   // @tg: implements:: [[openspec:book-setup#Shops and early access]]
   if (!config.shops.includes(shop)) throw new BookError(`this book is not made for ${shop}; add it with \`book setup\``, 1);
   const stage = bookStage(root);
-  if (!FROM[shop].includes(stage)) {
-    throw new BookError(`a ${shop} release needs the book in ${FROM[shop][0]} or later; it is in ${stage}. Nothing was recorded.`, 1);
+  const { publisher } = flowOf(config);
+  const place = publisher.releases.find((r) => r.place === shop);
+  if (!place) throw new BookError(`the publisher ${publisher.name} has no releases in ${shop}`, 1);
+  const stages = bookStages(publisher);
+  if (stages.indexOf(stage) < stages.indexOf(place.from)) {
+    throw new BookError(`a ${shop} release needs the book in ${place.from} or later; it is in ${stage}. Nothing was recorded.`, 1);
   }
   const problems = [...releaseChecks.flatMap((c) => c(root, io, shop)), ...(shop === 'kdp' ? proofProblems(root, io) : [])];
   if (problems.length) throw new BookError([`not released:`, ...problems.map((p) => `  - ${p}`)].join('\n'), 1);

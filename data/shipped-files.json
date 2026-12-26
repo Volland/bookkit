@@ -1,0 +1,77 @@
+{
+  ".claude/agents/book-beta.md": [
+    "31763da2892fc5296c3d"
+  ],
+  ".claude/agents/book-clarity.md": [
+    "578be54eefab96e71514"
+  ],
+  ".claude/agents/book-continuity.md": [
+    "d438f39ff307ddc73b60"
+  ],
+  ".claude/agents/book-copy.md": [
+    "f556f94eff935bf1f960"
+  ],
+  ".claude/agents/book-cover.md": [
+    "b9d897d39e6b40976edb"
+  ],
+  ".claude/agents/book-development.md": [
+    "0baea9907664ce690313"
+  ],
+  ".claude/agents/book-draft.md": [
+    "675990069a1b74e8e6d6"
+  ],
+  ".claude/agents/book-figure.md": [
+    "1edf9c77fa530e0c6660"
+  ],
+  ".claude/agents/book-outline.md": [
+    "05047ef4f81df1fbdb57"
+  ],
+  ".claude/agents/book-page.md": [
+    "fed7562eba599258c9eb"
+  ],
+  ".claude/agents/book-rewriter.md": [
+    "17b57fcb05ca022e2f0a"
+  ],
+  ".claude/agents/book-technical.md": [
+    "0f18a530b08e1f0dffdd"
+  ],
+  ".claude/agents/book-wording.md": [
+    "006b8e4e2667e8d88dc8"
+  ],
+  ".claude/skills/book-cover/SKILL.md": [
+    "1dd1b0c13b3828c7c192"
+  ],
+  ".claude/skills/book-draft/SKILL.md": [
+    "df8716a80ca68b0ce4e0"
+  ],
+  ".claude/skills/book-figure/SKILL.md": [
+    "de12657ef257f40bab30"
+  ],
+  ".claude/skills/book-improve/SKILL.md": [
+    "7b156649313e8d333782"
+  ],
+  ".claude/skills/book-leanpub/SKILL.md": [
+    "681a227c1ec2c0769003"
+  ],
+  ".claude/skills/book-next/SKILL.md": [
+    "b2e0f6f1f52a1e701121"
+  ],
+  ".claude/skills/book-outline/SKILL.md": [
+    "eabccf99539faef50c9c"
+  ],
+  ".claude/skills/book-review/SKILL.md": [
+    "0f766d86842057c44878"
+  ],
+  "Types/Manuscript.md": [
+    "e1d07bfa14413a6aa7bf"
+  ],
+  "Types/Zettelkasten.md": [
+    "a8b3d3693fe952b5b653"
+  ],
+  "Types/book-types.md": [
+    "9b81b14eb1d4de78438e"
+  ],
+  "Types/core-types.md": [
+    "7081d47f2e8b5ed241d7"
+  ]
+}

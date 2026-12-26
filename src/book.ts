@@ -4,9 +4,11 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync 
 import { basename, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { requireConfig } from './config.js';
+import { FIRST_BOOK_STAGE } from './flows/index.js';
 import { BookError, PACKAGE, PKG_ROOT, today, type Io } from './io.js';
 import { parseNote, setFront } from './markdown.js';
 import { BOOK_NOTE, BOOK_TXT, MATTER_ROLES, bookEntries, bookFiles, parseBookTxt, put, read, readIf, walk, write } from './project.js';
+import { markMainReader } from './profiles.js';
 import { history, record, snapshot } from './history.js';
 import { syncListings, codeColumns } from './listings.js';
 import { installStages } from './agents/runner.js';
@@ -158,15 +160,16 @@ export function createBook(io: Io, book: NewBook, configText: (values: Record<st
     const shipped = join(PKG_ROOT, 'audiences', `${a}.md`);
     if (existsSync(shipped)) copyFileSync(shipped, join(dir, 'audiences', `${a}.md`));
   }
+  markMainReader(dir, audiences);
   const versions = { 'versions.typst': io.programs.version('typst') ?? '', 'versions.pandoc': io.programs.version('pandoc') ?? '' };
   write(dir, 'book.config.yaml', configText({ ...versions, ...book.config }));
-  installStages(dir);
+  installStages(dir, io);
   write(dir, BOOK_TXT, '');
   add(dir, io, '01-introduction', { role: 'chapter', title: 'Introduction' });
   // The choices a book starts with are the first recorded ones.
-  const config = parseYaml(read(dir, 'book.config.yaml')) as { workflow?: unknown; early_access?: boolean };
-  record(dir, io, { action: 'workflow', target: 'book', to: 'recorded', workflow: config.workflow, early_access: config.early_access });
-  record(dir, io, { action: 'add', target: 'book', to: 'concept' });
+  const config = parseYaml(read(dir, 'book.config.yaml')) as { type?: string; publisher?: string; workflow?: unknown; early_access?: boolean };
+  record(dir, io, { action: 'workflow', target: 'book', to: 'recorded', type: config.type, publisher: config.publisher, workflow: config.workflow, early_access: config.early_access });
+  record(dir, io, { action: 'add', target: 'book', to: FIRST_BOOK_STAGE });
   sync(dir);
   try {
     execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });

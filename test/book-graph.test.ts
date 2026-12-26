@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cypher } from '../dist/tg.js';
-import { cleanText } from '../dist/markdown.js';
+import { cleanText } from '../dist/formats/markua.js';
 import { PKG_ROOT } from '../dist/io.js';
 import { chapter, epubText, newBook, ok, pdfText, writeBody } from './helpers.js';
 

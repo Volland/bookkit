@@ -44,6 +44,7 @@ Manning's author guides and AI-report prompt belong to the publisher. The tool s
 - constrains:: [[decisions#Personal first, publishable later]] {strength: must}
 - constrains:: [[openspec:writing-profiles#Own words only]] {strength: must}
 - constrains:: [[openspec:wording-gate#Measured habits]] {strength: must}
+- constrains:: [[decisions#Role instructions have layers]] {strength: must, note: "a publisher layer in the tool holds only our own words"}
 
 This includes the publisher's banned words in the author's earlier script, which stay in a private style file.
 
@@ -66,6 +67,7 @@ No agent run may change a file of the book. It gets copies of what its role read
 
 - constrains:: [[decisions#A stage answers with data]] {strength: must}
 - constrains:: [[openspec:agent-stages#Limited rights]] {strength: must}
+- constrains:: [[decisions#Role instructions have layers]] {strength: must, note: "no layer can give a role the right to write"}
 
 ## Print has no color to rely on
 

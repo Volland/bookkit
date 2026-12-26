@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { editConfig, requireConfig } from './config.js';
+import { bookStages, flowOf } from './flows/index.js';
 import { BookError, PACKAGE, PKG_ROOT, requireAuthor, type Io } from './io.js';
 import { read, readIf, write } from './project.js';
 import { record } from './history.js';
@@ -12,6 +13,7 @@ import { build, buildRecords } from './build/index.js';
 import { bookStage } from './check.js';
 import { newQuestions } from './setup/wizard.js';
 import { installStages } from './agents/runner.js';
+import { syncSchema } from './agents/roles.js';
 
 interface Package {
   devDependencies?: Record<string, string>;
@@ -54,6 +56,18 @@ function pagesIn(root: string, io: Io, change: (copy: string) => void, cli?: str
   }
 }
 
+/** Roles, skills and schema files of the tool; what the author edited is kept and named. */
+function updateFiles(root: string, io: Io): string[] {
+  const stages = installStages(root, io);
+  const schema = syncSchema(root);
+  return [
+    ...(stages.changed.length ? ['updated the agent and skill files in .claude/'] : []),
+    ...stages.saved,
+    ...(schema.changed.length ? [`updated ${schema.changed.join(', ')}`] : []),
+    ...schema.kept.map((f) => `${f} was edited by hand and stays as it is; the tool has a newer one`),
+  ];
+}
+
 // @tg: implements:: [[openspec:engine-versioning#Explicit upgrade]]
 export async function upgrade(root: string, io: Io): Promise<string[]> {
   const config = requireConfig(root);
@@ -64,7 +78,10 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
     const installed = io.programs.version(name);
     if (installed && config.versions[name] && installed !== config.versions[name]) changes.push({ name, from: config.versions[name], to: installed });
   }
-  if (!changes.length) return installStages(root).length ? ['updated the agent and skill files in .claude/'] : ['nothing to upgrade'];
+  if (!changes.length) {
+    const files = updateFiles(root, io);
+    return files.length ? files : ['nothing to upgrade'];
+  }
   for (const c of changes) io.out(`${c.name}: ${c.from} -> ${c.to}`);
 
   const oldCli = join(root, 'node_modules', PACKAGE, 'dist', 'cli.js');
@@ -77,7 +94,7 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
   const after = pagesIn(root, io, (copy) => editConfig(copy, versions));
   io.out(before === null ? `pages: ${after} with the new versions; no earlier build to compare with` : `pages: ${before} before, ${after} after`);
 
-  const published = bookStage(root) === 'published' || releases(root).some((r) => r.shop === 'kdp');
+  const published = bookStage(root) === bookStages(flowOf(config).publisher).at(-1) || releases(root).some((r) => r.shop === 'kdp');
   if (before !== null && before !== after) io.out(`the page count changes, so the spine width of the cover changes too`);
   await requireAuthor(io, 'Upgrade this book?', 'book upgrade');
   if (published) await requireAuthor(io, `The book is published and its cover depends on the page count (${before} -> ${after}). Upgrade anyway?`, 'book upgrade');
@@ -89,9 +106,9 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
     else pkg.devDependencies = { ...pkg.devDependencies, [PACKAGE]: io.version };
     write(root, 'package.json', `${JSON.stringify(pkg, null, 2)}\n`);
   }
-  installStages(root);
+  const files = updateFiles(root, io);
   record(root, io, { action: 'upgrade', target: 'book', changes });
-  const out = ['upgraded'];
+  const out = ['upgraded', ...files];
   if (existsSync(join(root, 'engine'))) out.push('the book is ejected: its layout did not change');
   const asked = newQuestions(requireConfig(root));
   if (asked.length) out.push(`new setup questions: ${asked.map((q) => q.text).join(', ')}. Their defaults apply until you run \`book setup --new\`.`);

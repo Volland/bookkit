@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path';
 import { main } from '../dist/cli.js';
 import { realPrograms, packageVersion, type Io } from '../dist/io.js';
 import { editConfig } from '../dist/config.js';
-import { setFront, parseNote, wordCount } from '../dist/markdown.js';
+import { setFront, parseNote } from '../dist/markdown.js';
+import { wordCount } from '../dist/formats/markua.js';
 import { walk } from '../dist/project.js';
 
 export const temp = (): string => mkdtempSync(join(tmpdir(), 'bk-'));

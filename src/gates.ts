@@ -1,21 +1,39 @@
-// Each gate is a list of separate conditions, read from files and the graph. Later releases add
-// conditions to a gate; they never replace the list.
+// The conditions of chapter gates, each registered once and read from files and the graph. Which
+// gate has which conditions is said by the book type and the publisher in src/flows/.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { Config } from './config.js';
 import { listingsOf, listingState, renderSnippets, codeColumns } from './listings.js';
-import { EDGE_LINE, lines, normalized, noteTypes, parseEdges, parseNote, sha, wordCount } from './markdown.js';
+import { EDGE_LINE, lines, noteTypes, parseEdges, parseNote, sha } from './markdown.js';
+import { markua } from './formats/markua.js';
+import { formatOf } from './formats/index.js';
+import { authorMay, chapterGate, chapterStages, doneBy, flowOf, LAST_STAGE, onlyPerson, reviewName, usesAgents, type Placed, type Rule } from './flows/index.js';
+import { WORKFLOWS } from './flows/workflows.js';
+import { answered, lastSent } from './external/exchange.js';
 import { figureGate, figuresOfText, sourceOf } from './diagrams/figures.js';
 import { bookFiles, read, readIf, STAGED_ROLES, isPart, walk, type BookFile } from './project.js';
-import { addFingerprintRules, eventsFor, matches, stillFinal } from './history.js';
+import { addFingerprintRules, currentRules, eventsFor, fingerprint, matches, stillFinal } from './history.js';
 import { isCurrent, reviewsOf, unsettled, describeFinding, type Review } from './reviews.js';
 import { findAudience, mergeStyles } from './profiles.js';
 import { failures, measure } from './checks/wording.js';
 import { changes, reaches } from './review/apply.js';
 import type { Io } from './io.js';
 
-export const CHAPTER_STAGES = ['idea', 'outline', 'draft', 'alpha', 'beta', 'editorial', 'final'] as const;
-export type Stage = (typeof CHAPTER_STAGES)[number];
+export type Actor = 'tool' | 'agent' | 'author' | 'outside editor';
+
+/** What is missing, and what to do about it. */
+export interface Unmet {
+  id: string;
+  reason: string;
+  actor: Actor;
+  /** Null when it only waits for chapters, whose own steps are listed. */
+  command: string | null;
+  /** Set when it waits for a person. */
+  since?: string;
+  /** What the step says where that differs from the reason, such as who has the file. */
+  step?: string;
+}
+export type Missing = Omit<Unmet, 'id'>;
 
 export interface Ctx {
   root: string;
@@ -26,17 +44,21 @@ export interface Ctx {
   author: string;
 }
 
-export interface Condition {
-  id: string;
-  /** Unmet reasons; empty when the condition is met. */
-  check(ctx: Ctx): string[];
-}
+/** Empty when the condition is met. `given` are the parameters of the rule that names it. */
+export type Check = (ctx: Ctx, given: Record<string, unknown>) => Missing[];
 
 export const isStaged = (f: BookFile): boolean => STAGED_ROLES.includes(f.role);
 
-export function stagesOf(f: BookFile): readonly Stage[] {
+/** The stages of a file. Front and back matter go from draft to final in every type. */
+// @tg: implements:: [[openspec:stage-gates#Chapter stages]]
+export function stagesOf(f: BookFile, config: Config): readonly string[] {
   if (isPart(f)) return [];
-  return isStaged(f) ? CHAPTER_STAGES : ['draft', 'final'];
+  return isStaged(f) ? chapterStages(flowOf(config).type) : ['draft', LAST_STAGE];
+}
+
+export function nextStageOf(f: BookFile, config: Config): string | undefined {
+  const stages = stagesOf(f, config);
+  return stages[stages.indexOf(f.stage) + 1];
 }
 
 export function outlinePath(root: string, f: BookFile): string | null {
@@ -65,28 +87,25 @@ export function todoMarkers(text: string): number[] {
     .map((l) => l.n);
 }
 
-const noTodo: Condition = {
-  id: 'no-todo',
-  check: ({ file }) => {
-    const at = todoMarkers(file.text);
-    return at.length ? [`TODO markers on line ${at.join(', ')}`] : [];
-  },
+/** Something the author has to write or mend; `book check` shows where. */
+const toWrite = (reasons: string[]): Missing[] => reasons.map((reason) => ({ reason, actor: 'author', command: 'book check' }));
+
+const noTodo: Check = ({ file }) => {
+  const at = todoMarkers(file.text);
+  return toWrite(at.length ? [`TODO markers on line ${at.join(', ')}`] : []);
 };
 
-const listingsPass: Condition = {
-  id: 'listings',
-  check: ({ root, file, config }) => {
-    const out: string[] = [];
-    for (const l of renderSnippets(root, file.text, codeColumns(config.layout.trim, config.gates.code_columns)).listings) {
-      if (l.error) out.push(l.error);
-      else if (l.printed !== l.expected) out.push(`listing code/${l.path} is out of date; run \`book sync\``);
-    }
-    for (const note of listingsOf(root, file)) {
-      const state = listingState(root, note);
-      if (state !== 'passing') out.push(`listing ${note.id} is ${state}; run \`book check --code\``);
-    }
-    return out;
-  },
+const listingsPass: Check = ({ root, file, config }) => {
+  const out: string[] = [];
+  for (const l of renderSnippets(root, file.text, codeColumns(config.layout.trim, config.gates.code_columns)).listings) {
+    if (l.error) out.push(l.error);
+    else if (l.printed !== l.expected) out.push(`listing code/${l.path} is out of date; run \`book sync\``);
+  }
+  for (const note of listingsOf(root, file)) {
+    const state = listingState(root, note);
+    if (state !== 'passing') out.push(`listing ${note.id} is ${state}; run \`book check --code\``);
+  }
+  return toWrite(out);
 };
 
 /** The audiences a chapter is written for: its own `written_for`, else the book's primary one. */
@@ -102,71 +121,105 @@ export const isAuthorName = (ctx: Ctx, name: string): boolean => name.trim().toL
 
 export interface ReviewRule {
   role: string;
-  /** Only a person other than the author may write it. */
-  otherReader: boolean;
   audience?: string;
-  /** Extra reasons a finished, current and settled review does not count. */
-  accept?: (ctx: Ctx, r: Review) => string | null;
+  /** The review whose changes this one must have read. */
+  after?: string;
 }
 
-export const reviewRules: ((ctx: Ctx, rule: ReviewRule, r: Review) => string | null)[] = [];
-
-/** Where the workflow names a person, a review by an agent does not count. */
+/** Why a finished, current review does not count here, or null. */
 // @tg: implements:: [[openspec:stage-gates#Reviewer condition]]
-reviewRules.push((ctx, rule, r) =>
-  r.agent && (ctx.config.workflow.reviews as Record<string, string>)[rule.role] === 'person' ? "is by an agent and the workflow names a person, so a person's review is missing" : null,
-);
+function refused(ctx: Ctx, rule: ReviewRule, r: Review): string | null {
+  const flow = flowOf(ctx.config);
+  if (!r.agent && !authorMay(flow, rule.role) && isAuthorName(ctx, r.by)) return 'was written by the author; another reader is needed';
+  if (rule.audience && r.audience !== rule.audience) return `was read as ${r.audience || 'nobody'}, not as ${rule.audience}`;
+  if (r.agent && doneBy(ctx.config, rule.role) === 'person') {
+    return onlyPerson(flow, rule.role)
+      ? `is by an agent and the publisher ${flow.publisher.name} wants a person, so a person's review is missing`
+      : "is by an agent and the workflow names a person, so a person's review is missing";
+  }
+  return rule.after ? readBefore(ctx, r, rule.after) : null;
+}
 
-/** Copy must have read the text after the last change a clarity finding caused. */
-function copyAfterClarity(ctx: Ctx, r: Review): string | null {
-  const last = changes(ctx.root, ctx.file.path).filter((e) => e.role === 'clarity' || e.kind === 'clarity').at(-1);
+/** A review must have read the text after the last change that a finding of an earlier one caused. */
+function readBefore(ctx: Ctx, r: Review, after: string): string | null {
+  const last = changes(ctx.root, ctx.file.path).filter((e) => e.role === after || e.kind === after).at(-1);
   if (!last) return null;
   const read_ = r.reviewed.find((x) => x.target === ctx.file.path)?.fingerprint ?? '';
-  return reaches(ctx.root, ctx.file.path, String(last.fingerprint), read_) ? null : 'read the text before the last clarity change; ask for the copy review again';
+  return reaches(ctx.root, ctx.file.path, String(last.fingerprint), read_) ? null : `read the text before the last ${after} change; ask for the ${r.role} review again`;
 }
 
+/** What a person does next for a review: send and receive a file, or open and finish a note. */
+function personStep(ctx: Ctx, kind: string): Omit<Missing, 'reason'> {
+  const { root, config, file } = ctx;
+  const reviews = reviewsOf(root, file.path).filter((r) => r.role === kind);
+  const name = config.reviewers[kind];
+  if (kind === flowOf(config).type.outsideEditor && WORKFLOWS[config.workflow.name]?.editor) {
+    const sent = lastSent(root, file.path, kind);
+    const now = fingerprint(root, file.text, sent?.fingerprint.split(':')[0] ?? currentRules());
+    if (sent && !answered(root, sent)) return { actor: 'outside editor', command: `book receive ${file.id} <file>`, step: `${sent.to} has the ${sent.format} of ${file.id}`, since: sent.date };
+    const done = reviews.find((r) => r.status !== 'in-progress' && !r.agent);
+    if (done && !isCurrent(root, done, file)) return { actor: 'author', command: `book confirm ${done.id} --reason "..."` };
+    if (!name) return { actor: 'author', command: 'book setup reviewers', step: 'no editor is named' };
+    if (!sent || sent.fingerprint !== now) return { actor: 'tool', command: `book send ${file.id} --to "${name}" --as ${kind} --format ${config.reviewers.editor_format}` };
+  }
+  const open = reviews.find((r) => r.status === 'in-progress');
+  if (open) return { actor: 'author', command: `book review ${open.id} --finish`, step: `the ${kind} review by ${open.by} is not finished`, since: String(open.data.received ?? '') };
+  return { actor: 'author', command: `book review ${file.id} --as ${kind} --by "${name || '<name>'}"` };
+}
+
+/**
+ * A review that counts: by a person always, and by an agent, or by the agent reviews that stand in
+ * for it, only where the workflow names an agent and the publisher does not want a person.
+ */
 // @tg: implements:: [[openspec:stage-gates#Editorial review by agents]]
-const editorialReview: Condition = {
-  id: 'review',
-  check(ctx) {
-    const person = reviewProblems(ctx, { role: 'editorial', otherReader: true });
-    if (!person.length || ctx.config.workflow.reviews.editorial === 'person') return person;
-    return [
-      ...reviewProblems(ctx, { role: 'clarity', otherReader: false }),
-      ...reviewProblems(ctx, { role: 'copy', otherReader: false, accept: copyAfterClarity }),
-    ];
-  },
+const review: Check = (ctx, given) => {
+  const flow = flowOf(ctx.config);
+  const kind = reviewName(flow, String(given.kind));
+  const rule: ReviewRule = {
+    role: kind,
+    ...(given.audience === 'primary' ? { audience: primaryAudience(ctx) ?? undefined } : {}),
+    ...(given.after ? { after: String(given.after) } : {}),
+  };
+  const problems = reviewProblems(ctx, rule);
+  if (!problems.length) return [];
+  if (doneBy(ctx.config, kind) === 'person') {
+    const next = personStep(ctx, kind);
+    return problems.map((reason) => ({ reason, ...next }));
+  }
+  const standIns = flow.type.reviews[kind]?.agent ?? [];
+  if (standIns.length) return standIns.flatMap((r) => missing(ctx, r));
+  return problems.map((reason) => ({ reason, actor: 'agent', command: `book review ${ctx.file.id} --as ${kind}` }));
 };
 
 // @tg: implements:: [[openspec:stage-gates#Wording condition]]
-const wording: Condition = {
-  id: 'wording',
-  check({ root, file, config }) {
-    try {
-      return failures(measure(file.text, mergeStyles(root, config.styles))).map((f) => `wording: ${f} (see \`book wording ${file.id}\`)`);
-    } catch (e) {
-      return [(e as Error).message];
-    }
-  },
+const wording: Check = ({ root, file, config }) => {
+  const agent = usesAgents(config);
+  const next: Omit<Missing, 'reason'> = { actor: agent ? 'agent' : 'author', command: `book ${agent ? 'improve' : 'wording'} ${file.id}` };
+  try {
+    return failures(measure(file.text, mergeStyles(root, config.styles), formatOf(config))).map((f) => ({ reason: `wording: ${f} (see \`book wording ${file.id}\`)`, ...next }));
+  } catch (e) {
+    return [{ reason: (e as Error).message, ...next }];
+  }
 };
 
 // @tg: implements:: [[openspec:stage-gates#Figure condition]]
-const figures: Condition = { id: 'figures', check: ({ root, file, config }) => figureGate(root, config, file) };
+const figures: Check = ({ root, file, config }) => figureGate(root, config, file).map((reason) => ({ reason, actor: 'author', command: 'book figures --check' }));
 
 // A changed figure is a change of the chapter's published text. Texts without one keep their rules.
 addFingerprintRules(
   'v2',
-  (root, text) => sha([normalized(text), ...figuresOfText(root, text).map((n) => `${n}:${sha(readIf(root, sourceOf(n)) ?? '')}`)].join('\n')),
+  (root, text) => sha([markua.covered(text), ...figuresOfText(root, text).map((n) => `${n}:${sha(readIf(root, sourceOf(n)) ?? '')}`)].join('\n')),
   (root, text) => figuresOfText(root, text).length > 0,
 );
 
 /** Why no review of this role counts, or nothing when one does. */
-// @tg: implements:: [[openspec:stage-gates#Who may review]]
 export function reviewProblems(ctx: Ctx, rule: ReviewRule): string[] {
   const role = rule.role;
   const all = reviewsOf(ctx.root, ctx.file.path).filter((r) => r.role === role);
-  const person = (ctx.config.workflow.reviews as Record<string, string>)[role] === 'person';
-  if (!all.length) return [`no ${role} review${person && role === 'editorial' ? ' by a person' : ''}`];
+  const flow = flowOf(ctx.config);
+  // Where agents could stand in for it, say that a person is meant.
+  const person = doneBy(ctx.config, role) === 'person' && (onlyPerson(flow, role) || (flow.type.reviews[role]?.agent.length ?? 0) > 0);
+  if (!all.length) return [`no ${role} review${person ? ' by a person' : ''}`];
   const why: string[] = [];
   for (const r of all) {
     const bad =
@@ -174,11 +227,7 @@ export function reviewProblems(ctx: Ctx, rule: ReviewRule): string[] {
         ? 'is not finished'
         : !isCurrent(ctx.root, r, ctx.file)
           ? 'is stale: the text changed since it was read'
-          : rule.otherReader && !r.agent && isAuthorName(ctx, r.by)
-            ? 'was written by the author; another reader is needed'
-            : rule.audience && r.audience !== rule.audience
-              ? `was read as ${r.audience || 'nobody'}, not as ${rule.audience}`
-              : reviewRules.map((f) => f(ctx, rule, r)).find((x) => x !== null) ?? rule.accept?.(ctx, r) ?? null;
+          : refused(ctx, rule, r);
     if (bad) {
       why.push(`${role} review ${r.id} ${bad}`);
       continue;
@@ -190,79 +239,71 @@ export function reviewProblems(ctx: Ctx, rule: ReviewRule): string[] {
   return why;
 }
 
-export const reviewCondition = (rule: (ctx: Ctx) => ReviewRule): Condition => ({
-  id: `review`,
-  check: (ctx) => reviewProblems(ctx, rule(ctx)),
-});
+const approve = (ctx: Ctx, reasons: string[]): Missing[] => reasons.map((reason) => ({ reason, actor: 'author', command: `book approve ${ctx.file.id}` }));
 
-// @tg: implements:: [[openspec:stage-gates#Chapter gate conditions]]
-const CHAPTER_GATES: Record<Exclude<Stage, 'idea'>, Condition[]> = {
-  outline: [
-    { id: 'promise', check: ({ file }) => (String(file.data.promise ?? '').trim() ? [] : ['no promise: say in `promise` what the reader can do after it']) },
-    {
-      id: 'audience',
-      check: (ctx) => (parseEdges(ctx.file.text).some((e) => e.name === 'written_for') || primaryAudience(ctx) ? [] : ['no audience for this chapter']),
+export interface Condition {
+  /** What `book flow` prints for it, given the parameters of the rule. */
+  says(config: Config, given: Record<string, unknown>): string;
+  check: Check;
+}
+
+const says = (text: string) => () => text;
+
+/** A review in words: which, by whom, and for whom. */
+export function reviewWords(config: Config, given: Record<string, unknown>, what = ''): string {
+  const flow = flowOf(config);
+  const kind = reviewName(flow, String(given.kind));
+  const by = doneBy(config, kind);
+  const standIns = by === 'agent' ? (flow.type.reviews[kind]?.agent ?? []).map((r) => reviewName(flow, String(r.with?.kind))) : [];
+  return `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind} review${what} by ${by === 'agent' ? 'an agent' : 'a person'}${standIns.length ? `, done as ${standIns.join(', then ')}` : ''}${given.audience === 'primary' ? ', as the main reader' : ''}`;
+}
+
+/** Every condition a chapter gate can name. */
+// @tg: implements:: [[openspec:book-flows#Conditions name the next action]]
+export const CONDITIONS: Record<string, Condition> = {
+  promise: { says: says('a promise'), check: ({ file }) => toWrite(String(file.data.promise ?? '').trim() ? [] : ['no promise: say in `promise` what the reader can do after it']) },
+  audience: { says: says('an audience'), check: (ctx) => toWrite(parseEdges(ctx.file.text).some((e) => e.name === 'written_for') || primaryAudience(ctx) ? [] : ['no audience for this chapter']) },
+  'outline-approved': {
+    says: says("the author's approval of the outline"),
+    check(ctx) {
+      if (!outlinePath(ctx.root, ctx.file)) return approve(ctx, ['no outline note']);
+      const a = approval(ctx, 'outline');
+      return approve(ctx, a === 'current' ? [] : [a === 'stale' ? 'the outline changed after its approval; run `book approve` again' : `the outline is not approved; run \`book approve ${ctx.file.id}\``]);
     },
-  ],
-  draft: [
-    {
-      id: 'outline-approved',
-      check: (ctx) => {
-        if (!outlinePath(ctx.root, ctx.file)) return ['no outline note'];
-        const a = approval(ctx, 'outline');
-        return a === 'current' ? [] : [a === 'stale' ? 'the outline changed after its approval; run `book approve` again' : `the outline is not approved; run \`book approve ${ctx.file.id}\``];
-      },
+  },
+  'min-words': {
+    says: (config) => `at least ${config.gates.min_words} words`,
+    check({ file, config }) {
+      const n = formatOf(config).words(file.text);
+      const min = config.gates.min_words;
+      return toWrite(n >= min ? [] : [`${n} words, at least ${min} needed`]);
     },
-  ],
-  alpha: [
-    {
-      id: 'min-words',
-      check: ({ file, config }) => {
-        const n = wordCount(file.text);
-        const min = config.gates.min_words;
-        return n >= min ? [] : [`${n} words, at least ${min} needed`];
-      },
-    },
-    noTodo,
-    listingsPass,
-  ],
-  beta: [reviewCondition(() => ({ role: 'technical', otherReader: false }))],
-  editorial: [reviewCondition((ctx) => ({ role: 'beta', otherReader: true, audience: primaryAudience(ctx) ?? undefined }))],
-  final: [
-    editorialReview,
-    wording,
-    figures,
-    { id: 'author-approval', check: (ctx) => (approval(ctx, 'text') === 'current' ? [] : [`no approval of this text; run \`book approve ${ctx.file.id}\``]) },
-  ],
+  },
+  'no-todo': { says: says('no TODO markers'), check: noTodo },
+  listings: { says: says('listings that pass'), check: listingsPass },
+  review: { says: (config, given) => reviewWords(config, given), check: review },
+  wording: { says: says('a passing wording check'), check: wording },
+  figures: { says: says('a passing figure check'), check: figures },
+  'author-approval': { says: says("the author's approval of the text"), check: (ctx) => approve(ctx, approval(ctx, 'text') === 'current' ? [] : [`no approval of this text; run \`book approve ${ctx.file.id}\``]) },
 };
 
-const MATTER_GATE: Condition[] = [
-  noTodo,
-  listingsPass,
-  wording,
-  figures,
-  { id: 'author-approval', check: (ctx) => (approval(ctx, 'text') === 'current' ? [] : [`no approval of this text; run \`book approve ${ctx.file.id}\``]) },
-];
+/** Front and back matter have one gate, the same in every flow. */
+const MATTER_GATE: Rule[] = ['no-todo', 'listings', 'wording', 'figures', 'author-approval'].map((use) => ({ use }));
 
-/** Put a condition of a later release into a chapter gate, or replace the one with the same id. */
-export function addCondition(to: Exclude<Stage, 'idea'>, condition: Condition, replaces?: string): () => void {
-  const list = CHAPTER_GATES[to];
-  const before = [...list];
-  const at = replaces ? list.findIndex((c) => c.id === replaces) : -1;
-  if (at >= 0) list.splice(at, 1, condition);
-  else list.push(condition);
-  return () => void list.splice(0, list.length, ...before);
-}
-
+/** The rules of the gate to a stage, and who asks for each. */
 // @tg: implements:: [[openspec:stage-gates#Gates by role]]
-export function conditionsFor(file: BookFile, to: Stage): Condition[] {
-  if (to === 'idea') return [];
-  return isStaged(file) ? CHAPTER_GATES[to] : to === 'final' ? MATTER_GATE : [];
+export function gateOf(file: BookFile, to: string, config: Config): Placed[] {
+  if (!isStaged(file)) return to === LAST_STAGE ? MATTER_GATE.map((rule) => ({ rule, by: 'type' })) : [];
+  return chapterGate(flowOf(config), to);
 }
 
-export function unmet(ctx: Ctx, to: Stage): { id: string; reason: string }[] {
-  return conditionsFor(ctx.file, to).flatMap((c) => c.check(ctx).map((reason) => ({ id: c.id, reason })));
+function missing(ctx: Ctx, rule: Rule): Missing[] {
+  const condition = CONDITIONS[rule.use];
+  if (!condition) throw new Error(`no condition ${rule.use}`);
+  return condition.check(ctx, rule.with ?? {});
 }
+
+export const unmet = (ctx: Ctx, to: string): Unmet[] => gateOf(ctx.file, to, ctx.config).flatMap(({ rule }) => missing(ctx, rule).map((m) => ({ id: rule.use, ...m })));
 
 /** Files that have a stage; part files have none and count in no gate. */
 export const stagedFiles = (root: string): BookFile[] => bookFiles(root).filter((f) => !isPart(f));

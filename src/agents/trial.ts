@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import type { Config } from '../config.js';
 import { BookError, PKG_ROOT, type Io } from '../io.js';
 import { newBudget } from '../spend.js';
-import { FINDINGS_SCHEMA } from '../review/run.js';
+import { findingsSchema } from '../review/run.js';
 import { locate } from '../review/findings.js';
-import { MODEL_FORMS, modelFor, parseModel, ROLES, usesService, withModel } from './models.js';
+import { MODEL_FORMS, modelFor, parseModel, roles, usesService, withModel } from './models.js';
 import { address } from './ollama.js';
 import { instructions, requireAgent, runStage } from './runner.js';
 
@@ -21,9 +21,9 @@ export interface RoleState {
 // @tg: implements:: [[openspec:agent-models#Overview of roles]]
 export function roleStates(root: string, io: Io, config: Config): { roles: RoleState[]; ollama: string | null } {
   const known = new Map<string, string | null>();
-  const roles = ROLES.map((role) => {
+  const states = roles().map((role) => {
     const m = modelFor(config, role);
-    const model = `${m.service}/${m.name ?? instructions(root, role).model}`;
+    const model = `${m.service}/${m.name ?? instructions(root, role, io).model}`;
     const key = m.service === 'claude' ? 'claude' : model;
     if (!known.has(key)) {
       try {
@@ -35,7 +35,7 @@ export function roleStates(root: string, io: Io, config: Config): { roles: RoleS
     }
     return { role, model, problem: known.get(key)! };
   });
-  return { roles, ollama: usesService(config, 'ollama') ? address(io.env) : null };
+  return { roles: states, ollama: usesService(config, 'ollama') ? address(io.env) : null };
 }
 
 export interface Planted {
@@ -86,6 +86,7 @@ export interface Trial extends Score {
 
 // @tg: implements:: [[openspec:agent-models#Planted-error test]]
 export function testRole(root: string, io: Io, config: Config, role: string, model?: string): Trial {
+  // eslint-disable-next-line no-restricted-syntax -- the copy role is the one with a test chapter
   if (role !== 'copy') throw new BookError(`only the copy role has a test; \`${role}\` was not run`);
   if (model !== undefined && !parseModel(model)) throw new BookError(`\`${model}\` is not a model; use ${MODEL_FORMS}`);
   const sample = planted();
@@ -93,7 +94,7 @@ export function testRole(root: string, io: Io, config: Config, role: string, mod
     role,
     task: 'Review the chapter sample. Set `chapter` to sample.',
     inputs: [{ name: 'sample.md', text: sample.text }],
-    schema: FINDINGS_SCHEMA,
+    schema: findingsSchema(),
     chapters: [],
   });
   const s = score(sample, (ran.data.findings ?? []).map((f) => String(f.quote ?? '')));

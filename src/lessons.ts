@@ -3,9 +3,9 @@
 import { basename } from 'node:path';
 import { BookError, requireAuthor, today, type Io } from './io.js';
 import { edgeLine, noteTypes, parseEdges, parseNote, setFront } from './markdown.js';
-import { read, walk, write, type BookFile } from './project.js';
+import { read, readIf, walk, write, type BookFile } from './project.js';
 import { allReviews } from './reviews.js';
-import { record } from './history.js';
+import { history, record } from './history.js';
 
 export interface Lesson {
   name: string;
@@ -25,11 +25,21 @@ export function lessons(root: string): Lesson[] {
   });
 }
 
+const promptOf = (role: string): string => `prompts/${role}.md`;
+
+/** Whether a role already has the rule in its instructions, because the author taught it. */
+// @tg: implements:: [[openspec:feedback-memory#Taught lesson is given once]]
+const taught = (root: string, l: Lesson, role: string): boolean =>
+  history(root).some((e) => e.action === 'teach' && e.target === l.path && e.role === role) && (readIf(root, promptOf(role)) ?? '').includes(l.rule);
+
+/** The layers of the book that hold the rule of a lesson. */
+export const promptsWith = (root: string, l: Lesson): string[] => (l.rule ? walk(root, 'prompts', '.md').filter((p) => !p.startsWith('prompts/edited/') && read(root, p).includes(l.rule)) : []);
+
 /** Adopted lessons for the book, this chapter or this reader, as one input of a stage. */
 // @tg: implements:: [[openspec:feedback-memory#Lessons reach the next chapter]]
-export function lessonsInput(root: string, file: BookFile | null, audience: string | null): { name: string; text: string }[] {
+export function lessonsInput(root: string, file: BookFile | null, audience: string | null, role: string): { name: string; text: string }[] {
   const mine = lessons(root).filter(
-    (l) => l.status === 'adopted' && l.rule && (!l.applies.length || l.applies.some((a) => a === 'book' || a === file?.id || a === audience)),
+    (l) => l.status === 'adopted' && l.rule && (!l.applies.length || l.applies.some((a) => a === 'book' || a === file?.id || a === audience)) && !taught(root, l, role),
   );
   return mine.length ? [{ name: 'lessons.md', text: `Lessons of earlier reviews. Follow each.\n\n${mine.map((l) => `- ${l.rule}`).join('\n')}` }] : [];
 }
@@ -79,6 +89,26 @@ export function styleSuggestions(root: string): string[] {
   return [...rejected.values()]
     .filter((g) => g.ids.size >= 3)
     .map((g) => `You rejected "${g.rule}" ${g.ids.size} times. To allow it, add to a style file of the book: "- Allowed: do not report \\"${g.rule}\\"."`);
+}
+
+/** Put the rule of an adopted lesson into the instructions of one role. */
+// @tg: implements:: [[openspec:feedback-memory#Lesson becomes an instruction]]
+export async function teachLesson(root: string, io: Io, ref: string, role: string): Promise<string> {
+  const want = basename(ref, '.md');
+  const l = lessons(root).find((x) => x.name === want);
+  if (!l) throw new BookError(`no lesson \`${ref}\` in notes/lessons/`, 1);
+  if (l.status !== 'adopted') throw new BookError(`the lesson ${l.name} is ${l.status}; adopt it first with \`book lesson adopt ${l.name}\``, 1);
+  if (l.applies.length && !l.applies.includes('book')) throw new BookError(`the lesson ${l.name} applies only to ${l.applies.join(', ')}, and reaches the reviews of ${l.applies.join(', ')} already`, 1);
+  if (taught(root, l, role)) throw new BookError(`${promptOf(role)} holds this rule already`, 1);
+  const path = promptOf(role);
+  const before = readIf(root, path);
+  const line = `- ${l.rule}`;
+  io.out(`${path} gets this line:`);
+  io.out(line);
+  await requireAuthor(io, `Teach this to the role ${role}?`, `book lesson teach ${l.name} --role ${role}`);
+  if (!(before ?? '').includes(l.rule)) write(root, path, `${before?.trim() ? `${before.trimEnd()}\n` : ''}${line}\n`);
+  record(root, io, { action: 'teach', target: l.path, lesson: l.name, role });
+  return path;
 }
 
 export async function decideLesson(root: string, io: Io, ref: string, to: 'adopted' | 'retired'): Promise<Lesson> {

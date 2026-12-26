@@ -8,11 +8,11 @@ How work by agents runs: one definition per role, only the files the role may re
 
 ## One runner for every stage
 
-Each role is a file in `agents/`, and every run goes through the same code, from the command line and from the skills installed into a book.
+Each role starts from a file in `agents/`, joined with its layers, and every run goes through the same code, from the command line and from the skills installed into a book.
 
 - motivated_by:: [[decisions#Stages are skills, the tool owns state]]
 
-[[src/agents/runner.ts#runStage]] and [[src/agents/runner.ts#installStages]]. The runner hands the prompt to one of two adapters, see [[agent-models]]. A skill calls `npx --no-install book`, so a book without the tool never fetches an unrelated package.
+[[src/agents/runner.ts#runStage]] and [[src/agents/runner.ts#installStages]]. What a role is told is in [[role-instructions]]. The runner hands the prompt to one of two adapters, see [[agent-models]]. A skill calls `npx --no-install book`, so a book without the tool never fetches an unrelated package.
 
 ## A run sees a copy and returns data
 

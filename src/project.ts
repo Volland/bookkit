@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { BookError } from './io.js';
-import { noteTypes, parseNote, wordCount } from './markdown.js';
+import { noteTypes, parseNote } from './markdown.js';
 
 export const BOOK_NOTE = 'manuscript/book.md';
 export const BOOK_TXT = 'manuscript/Book.txt';
@@ -122,5 +122,3 @@ export function requireFile(root: string, ref: string): BookFile {
   if (!found?.exists) throw new BookError(`no file \`${ref}\` in ${BOOK_TXT}`);
   return found;
 }
-
-export const words = (f: BookFile): number => wordCount(f.text);

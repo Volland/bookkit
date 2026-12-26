@@ -11,11 +11,13 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[book-graph]] — the book as a typed graph and the cleaning of graph lines
 - [[code-listings]] — listings from real files and their runs
 - [[book-build]] — the outputs and the comparison with the reference book
+- [[book-flows]] — book type and publisher, the definitions the rest reads
 - [[stage-gates]] — gates, reviews, fingerprints and history
 - [[release-record]] — what each shop sells
 - [[engine-versioning]] — pinned versions, upgrade and eject
 - [[book-setup]] — the setup questions and the wizard
 - [[agent-stages]] — roles, runs, drafting help and the origin of text
+- [[role-instructions]] — what each role is told, in layers, and the generated role files
 - [[agent-models]] — the model of each role, local models and the planted-error test
 - [[wording-gate]] — counted writing habits
 - [[editorial-review]] — findings, triage, apply and the improve loop

@@ -195,8 +195,8 @@ describe('EPUB', () => {
     expect(r.out).toContain('epubcheck is not installed');
     const gate = await b.run('advance', '--book');
     expect(gate.code).toBe(1);
-    const { BOOK_GATES } = await import('../dist/stages.js');
-    const reasons = BOOK_GATES.production.flatMap((c) => c.check(b.dir, b.io, requireConfig(b.dir)));
+    const { bookUnmet } = await import('../dist/stages.js');
+    const reasons = bookUnmet(b.dir, b.io, requireConfig(b.dir), 'production').map((u) => u.reason);
     expect(reasons.join('\n')).toContain('epubcheck is not installed');
   });
 

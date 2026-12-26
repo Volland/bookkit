@@ -2,7 +2,7 @@
 import type { Config } from '../config.js';
 import { fingerprint, history, record, snapshot, type Event } from '../history.js';
 import { BookError, type Io } from '../io.js';
-import { cleanText } from '../markdown.js';
+import { formatIn, formatOf } from '../formats/index.js';
 import { read, requireFile, write, type BookFile } from '../project.js';
 import { addBridge } from '../reviews.js';
 import { runStage, requireAgent } from '../agents/runner.js';
@@ -95,7 +95,7 @@ function tidy(text: string, at: Placed): Placed {
 /** Replace a range and record it with enough context to find it again. */
 function step(root: string, io: Io, file: string, item: Item, at: Placed): void {
   const before = read(root, file);
-  const after = before.slice(0, at.start) + at.text + before.slice(at.end);
+  const after = formatIn(root).replace(before, at);
   const event = {
     action: 'apply',
     target: file,
@@ -158,7 +158,7 @@ const REWRITE_SCHEMA = {
 // @tg: implements:: [[openspec:editorial-review#Reviewer and rewriter are separate]]
 function rewrite(root: string, io: Io, config: Config, budget: Budget, file: BookFile, items: Item[]): (Edit & { question?: string })[] {
   const list = items.map((i) => ({ finding: i.finding.finding, kind: i.finding.kind, quote: i.finding.quote, problem: i.finding.note, author_says: i.finding.response || undefined, proposal: i.extra.change }));
-  const text = cleanText(file.text);
+  const text = formatOf(config).text(file.text);
   return runStage<{ edits: (Edit & { question?: string })[] }>(root, io, config, budget, {
     role: 'rewriter',
     task: 'Fix each finding with the smallest change.',
@@ -223,7 +223,7 @@ export function applyFindings(root: string, io: Io, ref: string, o: { auto?: boo
         }
         const at = tidy(text, first >= 0 ? { start: first, end: first + edit.old.length, text: edit.new } : { start: span!.start, end: span!.end, text: edit.new });
         // Code is a matter of fact: nothing changes it that the author did not accept.
-        if (item.finding.status === 'open' && code(text) !== code(text.slice(0, at.start) + at.text + text.slice(at.end))) {
+        if (item.finding.status === 'open' && code(text) !== code(formatIn(root).replace(text, at))) {
           out.skipped.push({ id, why: 'the change touches code, so it waits for your triage' });
           continue;
         }
@@ -251,7 +251,7 @@ export function undo(root: string, io: Io, ref: string, id: string): void {
       at = neu ? text.indexOf(neu) : -1;
       if (at < 0 || text.indexOf(neu, at + 1) >= 0) throw new BookError(`the passage of ${id} changed since it was applied; restore it by hand`, 1);
     }
-    const after = text.slice(0, at) + old + text.slice(at + neu.length);
+    const after = formatIn(root).replace(text, { start: at, end: at + neu.length, text: old });
     const before = snapshot(root, text);
     write(root, file.path, after);
     record(root, io, { action: 'undo', target: file.path, finding: id, review: last.review, kind: last.kind, role: last.role, before, fingerprint: snapshot(root, after) });

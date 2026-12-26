@@ -1,21 +1,20 @@
 // What each chapter needs next, computed from the files every time. It changes nothing.
-import { requireConfig, type Config, type ReviewKind } from './config.js';
+import { requireConfig, type Config } from './config.js';
+import { flowOf, reviewOfRule, usesAgents } from './flows/index.js';
 import type { Io } from './io.js';
-import { currentRules, eventsFor, fingerprint, stillFinal } from './history.js';
+import { eventsFor, fingerprint, stillFinal } from './history.js';
 import { sha } from './markdown.js';
 import { isPart, type BookFile } from './project.js';
-import { isStaged, stagedFiles, stagesOf, unmet, type Stage } from './gates.js';
-import { BOOK_GATES, context, nextBookStage, type BookStage } from './stages.js';
+import { gateOf, isStaged, nextStageOf, stagedFiles, unmet, type Actor, type Unmet } from './gates.js';
+import { bookGate, bookUnmet, context, nextBookStage } from './stages.js';
 import { bookStage } from './check.js';
 import { statusSections } from './status.js';
-import { allReviews, isCurrent, reviewsOf } from './reviews.js';
-import { answered, lastSent } from './external/exchange.js';
+import { allReviews, reviewsOf } from './reviews.js';
 import { openFindings } from './review/triage.js';
 import { groupOf } from './review/findings.js';
 import { monthCost } from './spend.js';
-import { WORKFLOWS } from './setup/questions.js';
 
-export type Actor = 'tool' | 'agent' | 'author' | 'outside editor';
+export type { Actor } from './gates.js';
 
 export interface Step {
   id: string;
@@ -30,39 +29,13 @@ export interface Step {
 
 type Plain = Omit<Step, 'id' | 'chapter' | 'stage'>;
 
-const REVIEW_BEFORE: Partial<Record<Stage, ReviewKind>> = { beta: 'technical', editorial: 'beta', final: 'editorial' };
-
-const usesAgents = (config: Config): boolean => Object.values(config.workflow.reviews).includes('agent');
-
-function reviewStep(root: string, config: Config, file: BookFile, kind: ReviewKind, reasons: string[]): Plain {
-  const by = config.workflow.reviews[kind];
-  const reason = reasons[0]!;
-  const reviews = reviewsOf(root, file.path);
-  if (by === 'agent') {
-    const roles = kind === 'editorial' ? (['clarity', 'copy'] as const) : ([kind] as const);
-    const role = roles.find((r) => reasons.some((x) => x.includes(`${r} review`))) ?? roles[0];
-    return { actor: 'agent', command: `book review ${file.id} --as ${role}`, reason };
-  }
-  const open = reviews.find((r) => r.role === kind && r.status === 'in-progress');
-  const name = config.reviewers[kind];
-  if (kind === 'editorial' && WORKFLOWS[config.workflow.name]?.editor) {
-    const sent = lastSent(root, file.path, kind);
-    const now = fingerprint(root, file.text, sent?.fingerprint.split(':')[0] ?? currentRules());
-    if (sent && !answered(root, sent)) return { actor: 'outside editor', command: `book receive ${file.id} <file>`, reason: `${sent.to} has the ${sent.format} of ${file.id}`, since: sent.date };
-    const done = reviews.find((r) => r.role === kind && r.status !== 'in-progress' && !r.agent);
-    if (done && !isCurrent(root, done, file)) return { actor: 'author', command: `book confirm ${done.id} --reason "..."`, reason };
-    if (!name) return { actor: 'author', command: 'book setup reviewers', reason: 'no editor is named' };
-    if (!sent || sent.fingerprint !== now) return { actor: 'tool', command: `book send ${file.id} --to "${name}" --as ${kind} --format ${config.reviewers.editor_format}`, reason };
-  }
-  if (open) return { actor: 'author', command: `book review ${open.id} --finish`, reason: `the ${kind} review by ${open.by} is not finished`, since: String(open.data.received ?? '') };
-  return { actor: 'author', command: `book review ${file.id} --as ${kind} --by "${name || '<name>'}"`, reason };
-}
+/** A step from an unmet condition. */
+const stepOf = (u: Unmet & { command: string }): Plain => ({ actor: u.actor, command: u.command, reason: u.step ?? u.reason, ...(u.since ? { since: u.since } : {}) });
 
 // @tg: implements:: [[openspec:unattended-work#Next steps]]
 function chapterStep(root: string, io: Io, config: Config, file: BookFile): Plain | null {
-  if (file.stage === 'final' && stillFinal(root, file)) return null;
-  const stages = stagesOf(file);
-  const to = stages[stages.indexOf(file.stage as Stage) + 1];
+  if (stillFinal(root, file)) return null;
+  const to = nextStageOf(file, config);
   if (!to) return { actor: 'author', command: `book back ${file.id} --reason "..."`, reason: 'the text changed after it was final' };
 
   const open = openFindings(root, file.path).filter((i) => i.finding.severity === 'blocker' || i.finding.severity === 'major');
@@ -73,16 +46,9 @@ function chapterStep(root: string, io: Io, config: Config, file: BookFile): Plai
 
   const failed = unmet(context(root, io, file, config), to);
   if (!failed.length) return { actor: 'tool', command: `book advance ${file.id}`, reason: `ready for ${to}` };
-  const of = (id: string) => failed.filter((f) => f.id === id).map((f) => f.reason);
-  if (of('promise').length || of('audience').length) return { actor: 'author', command: `book check`, reason: [...of('promise'), ...of('audience')][0]! };
-  if (of('outline-approved').length) return { actor: 'author', command: `book approve ${file.id}`, reason: of('outline-approved')[0]! };
-  const writing = [...of('min-words'), ...of('no-todo'), ...of('listings')];
-  if (writing.length) return { actor: 'author', command: `book check`, reason: writing[0]! };
-  const kind = REVIEW_BEFORE[to];
-  if (of('review').length && kind) return reviewStep(root, config, file, kind, of('review'));
-  if (of('wording').length) return { actor: usesAgents(config) ? 'agent' : 'author', command: `book ${usesAgents(config) ? 'improve' : 'wording'} ${file.id}`, reason: of('wording')[0]! };
-  if (of('author-approval').length) return { actor: 'author', command: `book approve ${file.id}`, reason: of('author-approval')[0]! };
-  return { actor: 'author', command: 'book status', reason: failed[0]!.reason };
+  // The order of the gate is the order of the work.
+  const first = failed.find((f): f is Unmet & { command: string } => f.command !== null);
+  return first ? stepOf(first) : null;
 }
 
 function identified(root: string, file: BookFile | null, step: Plain): Step {
@@ -92,28 +58,46 @@ function identified(root: string, file: BookFile | null, step: Plain): Step {
   return { id: sha(JSON.stringify([chapter, step.command, state])), chapter, stage: file ? file.stage : bookStage(root), ...step, ...(since ? { since } : {}) };
 }
 
+/** Reviews the gate to the next stage already asks for, so they are not suggested as well. */
+const needed = (config: Config, file: BookFile, to: string | undefined): (string | undefined)[] =>
+  to ? gateOf(file, to, config).map(({ rule }) => reviewOfRule(flowOf(config), rule)) : [];
+
+/** The step of the book, or null while it only waits for chapters. It builds nothing. */
+// @tg: implements:: [[openspec:book-flows#Steps of a book gate]]
+function bookStep(root: string, io: Io, config: Config, allFinal: boolean): Plain | null {
+  const next = nextBookStage(bookStage(root), config);
+  if (!next) return null;
+  const failed = bookUnmet(root, io, config, next, true)[0];
+  if (failed) return failed.command === null ? null : stepOf(failed as Unmet & { command: string });
+  const left = bookGate(config, next).some(({ condition }) => condition.onAdvance);
+  if (!left) return { actor: 'tool', command: 'book advance --book', reason: `ready for ${next}` };
+  return allFinal ? { actor: 'author', command: 'book advance --book', reason: `the book can be checked for ${next}` } : null;
+}
+
 // @tg: implements:: [[openspec:unattended-work#Optional reviews]]
 export function nextSteps(root: string, io: Io, ref?: string): Step[] {
   const config = requireConfig(root);
+  const { type } = flowOf(config);
   const files = stagedFiles(root).filter((f) => f.exists && !isPart(f));
+  const agents = usesAgents(config);
   const out: Step[] = [];
   for (const file of files.filter((f) => !ref || f.id === ref)) {
     const step = chapterStep(root, io, config, file);
     if (step) out.push(identified(root, file, step));
-    if (usesAgents(config) && isStaged(file) && file.stage === 'alpha' && !reviewsOf(root, file.path).some((r) => r.role === 'development')) {
-      out.push(identified(root, file, { actor: 'agent', command: `book review ${file.id} --as development`, reason: 'structure is cheapest to change before beta', optional: true }));
+    const to = nextStageOf(file, config);
+    for (const s of type.suggested.filter((s) => agents && isStaged(file) && s.before === to && !needed(config, file, to).includes(s.review))) {
+      if (reviewsOf(root, file.path).some((r) => r.role === s.review)) continue;
+      out.push(identified(root, file, { actor: 'agent', command: `book review ${file.id} --as ${s.review}`, reason: s.why, optional: true }));
     }
   }
   if (ref) return out;
-  const stage = bookStage(root);
   const allFinal = files.every((f) => stillFinal(root, f));
-  const next = nextBookStage(stage, config) as Exclude<BookStage, 'concept'> | undefined;
-  // Production builds the book to check it, so only the stages that are cheap to check are computed.
-  if (next === 'early-access' || next === 'complete') {
-    if (BOOK_GATES[next].every((c) => !c.check(root, io, config).length)) out.push(identified(root, null, { actor: 'tool', command: 'book advance --book', reason: `ready for ${next}` }));
-  } else if (next && allFinal) out.push(identified(root, null, { actor: 'author', command: 'book advance --book', reason: `the book can be checked for ${next}` }));
-  if (usesAgents(config) && allFinal && files.length && !allReviews(root).some((r) => r.role === 'continuity')) {
-    out.push(identified(root, null, { actor: 'agent', command: 'book review --book --as continuity', reason: 'every chapter is final; one reading over the whole book', optional: true }));
+  const step = bookStep(root, io, config, allFinal);
+  if (step) out.push(identified(root, null, step));
+  const next = nextBookStage(bookStage(root), config);
+  const asked = next ? bookGate(config, next).map(({ rule }) => reviewOfRule(flowOf(config), rule)) : [];
+  for (const s of type.suggested.filter((s) => agents && allFinal && files.length && s.before === 'book' && !asked.includes(s.review))) {
+    if (!allReviews(root).some((r) => r.role === s.review)) out.push(identified(root, null, { actor: 'agent', command: `book review --book --as ${s.review}`, reason: s.why, optional: true }));
   }
   return out;
 }
