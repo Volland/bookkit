@@ -93,7 +93,7 @@ describe('the summary', () => {
 
   // @tg: verifies:: [[openspec:book-setup#Questions asked when they matter#Everything at the start]]
   it('asks every group with --full', async () => {
-    const { io, dir, code } = await wizard([...START, 'Tess', 'Bea', 'Ed', '', '', '', 'yes'], { args: ['--full'] });
+    const { io, dir, code } = await wizard([...START, 'Tess', 'Bea', 'Ed', '', '', '', '', '', 'yes'], { args: ['--full'] });
     expect(code).toBe(0);
     expect(requireConfig(dir).answered).toEqual(expect.arrayContaining(['layout', 'reviewers']));
     expect(output(io)).not.toContain('asked later');
@@ -352,5 +352,29 @@ describe('programs and new questions', () => {
     expect(requireConfig(b.dir).workflow.name).toBe('manual');
     writeBody(b, CH);
     b.write(chapter(CH), setFront(b.read(chapter(CH)), {}));
+  });
+});
+
+describe('figure and cover choices', () => {
+  // @tg: verifies:: [[openspec:book-setup#Figure and cover choices#Cover question comes late]]
+  it('asks about the cover once the book is complete, not before', async () => {
+    const b = await newBook({ args: ['--early-access', 'no'] });
+    await toStage(b, CH, 'final');
+    expect((await b.run('status')).out).not.toContain('book setup cover');
+    await ok(b.yes('advance', '--book'));
+    expect((await b.run('status')).out).toContain('book setup cover');
+  });
+
+  // @tg: verifies:: [[openspec:book-setup#Figure and cover choices#Service without a key]]
+  it('names the variable to set and writes prompts until it is set', async () => {
+    const b = await newBook({ env: { GEMINI_API_KEY: '' } });
+    const r = await ok(talk(b, ['gemini', 'yes'], 'setup', 'cover'));
+    expect(requireConfig(b.dir).cover.source).toBe('gemini');
+    expect(r.out).toContain('GEMINI_API_KEY is not set');
+    expect(b.io.asked.join('\n')).not.toMatch(/API key/i);
+    b.write('cover/concepts/one.md', '---\ntype: CoverConcept\nprompt: A calm picture\n---\n# One\n');
+    const art = await ok(b.run('cover', 'art', 'one'));
+    expect(art.out).toContain('Nothing was sent');
+    expect(b.read('cover/art/one/prompt.txt')).toContain('A calm picture');
   });
 });

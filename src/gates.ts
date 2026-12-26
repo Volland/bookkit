@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { Config } from './config.js';
 import { listingsOf, listingState, renderSnippets, codeColumns } from './listings.js';
-import { EDGE_LINE, lines, noteTypes, parseEdges, parseNote, wordCount } from './markdown.js';
+import { EDGE_LINE, lines, normalized, noteTypes, parseEdges, parseNote, sha, wordCount } from './markdown.js';
+import { figureGate, figuresOfText, sourceOf } from './diagrams/figures.js';
 import { bookFiles, read, readIf, STAGED_ROLES, isPart, walk, type BookFile } from './project.js';
-import { eventsFor, matches, stillFinal } from './history.js';
+import { addFingerprintRules, eventsFor, matches, stillFinal } from './history.js';
 import { isCurrent, reviewsOf, unsettled, describeFinding, type Review } from './reviews.js';
 import { findAudience, mergeStyles } from './profiles.js';
 import { failures, measure } from './checks/wording.js';
@@ -149,6 +150,16 @@ const wording: Condition = {
   },
 };
 
+// @tg: implements:: [[openspec:stage-gates#Figure condition]]
+const figures: Condition = { id: 'figures', check: ({ root, file, config }) => figureGate(root, config, file) };
+
+// A changed figure is a change of the chapter's published text. Texts without one keep their rules.
+addFingerprintRules(
+  'v2',
+  (root, text) => sha([normalized(text), ...figuresOfText(root, text).map((n) => `${n}:${sha(readIf(root, sourceOf(n)) ?? '')}`)].join('\n')),
+  (root, text) => figuresOfText(root, text).length > 0,
+);
+
 /** Why no review of this role counts, or nothing when one does. */
 // @tg: implements:: [[openspec:stage-gates#Who may review]]
 export function reviewProblems(ctx: Ctx, rule: ReviewRule): string[] {
@@ -220,6 +231,7 @@ const CHAPTER_GATES: Record<Exclude<Stage, 'idea'>, Condition[]> = {
   final: [
     editorialReview,
     wording,
+    figures,
     { id: 'author-approval', check: (ctx) => (approval(ctx, 'text') === 'current' ? [] : [`no approval of this text; run \`book approve ${ctx.file.id}\``]) },
   ],
 };
@@ -228,6 +240,7 @@ const MATTER_GATE: Condition[] = [
   noTodo,
   listingsPass,
   wording,
+  figures,
   { id: 'author-approval', check: (ctx) => (approval(ctx, 'text') === 'current' ? [] : [`no approval of this text; run \`book approve ${ctx.file.id}\``]) },
 ];
 

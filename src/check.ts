@@ -12,6 +12,7 @@ import { findAudience, loadAudiences, loadProfile, mergeStyles, unintroducedIdea
 import { history, recordedStage, stillFinal } from './history.js';
 import { programList } from './build/programs.js';
 import { validIsbn } from './build/copyright.js';
+import { figureFindings } from './diagrams/figures.js';
 
 export interface Finding {
   level: 'error' | 'warn';
@@ -66,6 +67,7 @@ export function check(root: string, io: Io, options: { code?: boolean } = {}): F
   for (const g of graphFindings(root)) out.push({ ...g });
 
   if (!errors.length) out.push(...configuredChecks(root, io, config, files));
+  if (!errors.length) for (const f of figureFindings(root, config)) out.push({ ...f, code: 'figure' });
   return out;
 }
 

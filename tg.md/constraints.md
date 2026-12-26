@@ -64,3 +64,24 @@ No agent run may change a file of the book. It gets copies of what its role read
 
 - constrains:: [[decisions#A stage answers with data]] {strength: must}
 - constrains:: [[openspec:agent-stages#Limited rights]] {strength: must}
+
+## Print has no color to rely on
+
+A black and white paperback shows grays only, so nothing in a figure may be told apart by color alone.
+
+- constrains:: [[openspec:figures#Print version]] {strength: must}
+- constrains:: [[openspec:figures#Readable at page size]] {strength: must}
+
+## A wrap fits one page count
+
+The spine of a paperback cover follows the page count and the paper, so a wrap is right for one interior only.
+
+- constrains:: [[openspec:covers#Formats]] {strength: must}
+- constrains:: [[openspec:stage-gates#Cover condition]] {strength: must}
+
+## Image keys stay outside the book
+
+A book folder is shared with editors and may be published as a repository, so keys of image services are read from the environment only.
+
+- constrains:: [[openspec:covers#Art from Gemini or ChatGPT]] {strength: must}
+- constrains:: [[openspec:book-setup#Figure and cover choices]] {strength: must}

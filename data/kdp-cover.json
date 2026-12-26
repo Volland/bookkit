@@ -1,0 +1,12 @@
+{
+  "source": "https://kdp.amazon.com/en_US/help/topic/G201953020",
+  "read": "2026-12-26",
+  "bleed_in": 0.125,
+  "inches_per_page": { "white": 0.002252, "cream": 0.0025, "color": 0.002347 },
+  "spine_text_min_pages": 79,
+  "spine_text_margin_in": 0.0625,
+  "safe_in": 0.25,
+  "barcode_in": { "width": 2, "height": 1.2 },
+  "kindle_px": [1600, 2560],
+  "leanpub_px": [1600, 2400]
+}

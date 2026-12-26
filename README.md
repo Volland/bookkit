@@ -151,6 +151,32 @@ Blockers fail the check at any count; densities are per 1000 words against the l
 
 The measures follow an earlier script of the author and count the same way, with these differences: measures have other names, `this_openers` has a limit, word boundaries treat only ASCII letters as letters, short texts are counted as if they had 1000 words, and code and markup are not prose.
 
+## Figures
+
+Each figure has one source, `figures/<name>.excalidraw`, which you edit in Excalidraw. Put it in a chapter as an image with the same name: `![What it shows](images/queue.png)`.
+
+```bash
+book figure import queue.mmd --name queue            # from a Mermaid flowchart or sequence diagram, or an SVG
+book figure draw handoff --about "a task moving from a sender to a worker"   # an agent proposes boxes and arrows
+book figures                                         # screen SVG, print SVG and PNG, then the checks
+book figures --check                                 # the checks only
+```
+
+The import is a starting point: move things by hand afterwards. Generated files are never edited. The checks report text under 7 pt on the page, labels larger than their boxes, overlapping labels, characters the font lacks, things told apart by color only, and figures no chapter uses. A chapter with a broken figure cannot become final. The accent color comes from your profile, or from `figures.palette`.
+
+## Covers
+
+```bash
+book cover concepts                  # three to five ideas, needs the promise of the book in the config
+book cover art <concept>             # prints the prompt to paste, and the folder for the images
+book cover build <concept>           # sets title, author, back and spine text over the newest image
+book cover sheet                     # all candidates, full size and thumbnail, color and gray
+book cover check                     # what the production gate will ask, and what to declare to KDP
+book cover import mine.png --for leanpub             # or take a finished cover instead
+```
+
+`<concept>` is the name of a file in `cover/concepts/`, without `.md`. With `GEMINI_API_KEY` or `OPENAI_API_KEY` set and `cover.source` chosen with `book setup cover` (or `--service`), `cover art` asks that service for the image. Only the prompt is sent, and the key is never written to the book. A cover is made for each shop the book has: a print wrap and a Kindle image for KDP, an image for Leanpub. The wrap is made for one page count and paper, so build it again when the book grows. Covers you build or import are listed in `cover/record.json`.
+
 ## Work without you
 
 `book next --json` lists the steps for an outside runner, and no command waits for input without a terminal. Exit codes: 0 done, 1 found a problem, 2 could not run, 3 waits for a person (the command is named). Writes are serialized by a lock. [scripts/nightly-example.sh](scripts/nightly-example.sh) runs every step that needs no person.

@@ -6,6 +6,7 @@
     "resources/**/*.md",
     "papers/**/*.md",
     "material/**/*.md",
+    "figures/**/*.md",
     "audiences/**/*.md",
     "reviews/**/*.md"
   ],

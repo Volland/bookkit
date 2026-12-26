@@ -43,6 +43,9 @@ export interface Config {
   build: { running_title: string; toc_skip: string[]; syntaxes: string[]; labels: Record<string, string> };
   answered: string[];
   setup_version: string;
+  /** `profile` takes the accent of the author profile. */
+  figures: { palette: string };
+  cover: { source: 'prompts' | 'gemini' | 'openai' | 'file'; gemini_model: string; openai_model: string; back: string };
   [extra: string]: unknown;
 }
 
@@ -95,6 +98,8 @@ export const SHAPE: Shape = {
   },
   reviewers: { technical: str(), beta: str(), editorial: str(), editor_format: str('docx', ['docx', 'pdf']) },
   limits: { command_usd: num(5), month_usd: num(30), runs: num(20) },
+  figures: { palette: str('profile', ['profile', 'blue', 'teal', 'green', 'plum', 'slate']) },
+  cover: { source: str('prompts', ['prompts', 'gemini', 'openai', 'file']), gemini_model: str('gemini-3.1-flash-image'), openai_model: str('gpt-image-2.6-flare'), back: str() },
   shops: list(['leanpub', 'kdp'], ['leanpub', 'kdp']),
   early_access: { kind: 'boolean', def: true },
   gates: { min_words: num(1500), early_access_chapters: num(3), code_columns: num(0) },

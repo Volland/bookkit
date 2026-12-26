@@ -49,12 +49,18 @@ export const FINGERPRINT_RULES: Record<string, Rules> = {
 let current = 'v1';
 export const currentRules = (): string => current;
 
-export function addFingerprintRules(version: string, rules: Rules): void {
+/** A version may apply only to some texts; then every other text keeps the rules it had. */
+const special: { version: string; applies: (root: string, text: string) => boolean }[] = [];
+
+export function addFingerprintRules(version: string, rules: Rules, applies?: (root: string, text: string) => boolean): void {
   FINGERPRINT_RULES[version] = rules;
-  current = version;
+  if (applies) special.push({ version, applies });
+  else current = version;
 }
 
-export function fingerprint(root: string, text: string, version = current): string {
+const rulesFor = (root: string, text: string): string => special.find((s) => s.applies(root, text))?.version ?? current;
+
+export function fingerprint(root: string, text: string, version = rulesFor(root, text)): string {
   const rules = FINGERPRINT_RULES[version];
   return rules ? `${version}:${rules(root, text)}` : `${version}:unknown-rules`;
 }

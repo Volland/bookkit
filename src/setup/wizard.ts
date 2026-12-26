@@ -77,6 +77,13 @@ async function askAudience(io: Io, made: Made): Promise<string> {
 
 // @tg: implements:: [[openspec:book-setup#Profile and reader made on the way]]
 async function ask(io: Io, q: Question, answers: Answers, made: Made): Promise<unknown> {
+  const value = await answer(io, q, answers, made);
+  const note = q.after?.(io, value);
+  if (note) io.out(note);
+  return value;
+}
+
+async function answer(io: Io, q: Question, answers: Answers, made: Made): Promise<unknown> {
   if (q.key === 'profile' && !listProfiles(io).length && !made.profile) {
     io.out('No author profile yet; making one.');
     return askProfile(io, made);

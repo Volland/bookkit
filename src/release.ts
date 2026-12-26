@@ -1,12 +1,13 @@
 // What was published where. Uploading stays with the author.
 import { requireConfig, type Shop } from './config.js';
 import { BookError, type Io } from './io.js';
-import { bookFiles, isPart } from './project.js';
+import { bookFiles, isPart, write } from './project.js';
+import { disclosure } from './disclosure.js';
 import { fingerprint, record, snapshot, stillFinal } from './history.js';
 import { addRelease, lastRelease, type Release } from './releases.js';
 import { bookStage } from './check.js';
 import { formatsFor } from './stages.js';
-import { build } from './build/index.js';
+import { build, OUT } from './build/index.js';
 
 const FROM: Record<Shop, string[]> = {
   leanpub: ['early-access', 'complete', 'production', 'published'],
@@ -31,6 +32,7 @@ export function release(root: string, io: Io, shop: string): Release {
 
   const targets = formatsFor({ ...config, shops: [shop] }).map((n) => n.target);
   const results = build(root, io, targets);
+  if (shop === 'kdp') write(root, `${OUT}/kdp/disclosure.md`, disclosure(root));
   const files = bookFiles(root);
   const done: Release = {
     date: io.now().toISOString(),

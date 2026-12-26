@@ -24,6 +24,12 @@ import { receive, reply, send } from './external/exchange.js';
 import { draftStage } from './drafting.js';
 import { decideLesson, lessons } from './lessons.js';
 import { nextSteps, renderSteps, type Actor } from './next.js';
+import { drawFigure } from './diagrams/draw.js';
+import { figureFindings, generate, importFigure } from './diagrams/figures.js';
+import { concepts } from './cover/concepts.js';
+import { makeArt } from './cover/art.js';
+import { buildCovers, importCover, neededCoverProblems, sheet, type Built } from './cover/cover.js';
+import { disclosure } from './disclosure.js';
 
 const str = (v: string | boolean | undefined): string | undefined => (typeof v === 'string' ? v : undefined);
 const need = (v: string | undefined, usage: string): string => {
@@ -38,6 +44,9 @@ const list = (v: string | boolean | undefined): string[] | undefined => (typeof 
 
 const usedNotes = (used: string[], ref: string): string =>
   used.length ? `used ${used.join(', ')}` : `no note or source was used: link one to the chapter with a [[manuscript/${ref}]] link`;
+
+const built = (io: Io, list: Built[]): number =>
+  print(io, list.flatMap((b) => [`${b.format}: ${b.file}${b.problems.length ? '' : ' (checks pass)'}`, ...b.problems.map((p) => `  ! ${p}`)]), list.some((b) => b.problems.length) ? EXIT.problem : EXIT.ok);
 
 function wording(root: string, io: Io, ref: string, baseline: boolean): number {
   const file = requireFile(root, ref);
@@ -97,6 +106,70 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     help: 'count habits that read as machine-written',
     switches: ['baseline'],
     run: (a, io, root) => wording(root, io, need(a.positional[0], 'wording <chapter>'), a.flags.baseline === true),
+  },
+  figures: {
+    usage: 'figures [name] [--check]',
+    help: 'generate SVG, print SVG and PNG from the Excalidraw sources, or check them',
+    switches: ['check'],
+    pinned: true,
+    run(a, io, root) {
+      const config = requireConfig(root);
+      const made = a.flags.check ? [] : generate(root, io, config, a.positional[0]);
+      const found = figureFindings(root, config);
+      const out = [...(made.length ? [`generated ${made.join(', ')}`] : []), ...found.map((f) => `${f.level === 'error' ? '!' : '·'} ${f.file}  ${f.message}`)];
+      return print(io, out.length ? out : ['every figure is current and readable'], found.some((f) => f.level === 'error') ? EXIT.problem : EXIT.ok);
+    },
+  },
+  figure: {
+    usage: 'figure import <file> [--name N] [--force] | figure draw <name> --about "what it shows" [--force]',
+    help: 'make a figure source from Mermaid, SVG or a description',
+    values: ['name', 'about'],
+    switches: ['force'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      const [verb, target] = a.positional;
+      const force = a.flags.force === true;
+      if (verb === 'import') {
+        const r = withLock(root, io, 'book figure import', () => importFigure(root, resolve(io.cwd, need(target, this.usage)), { name: str(a.flags.name), force }));
+        return print(io, [`wrote ${r.path}; edit it in Excalidraw, then run \`book figures\``, ...(r.left.length ? [`left out: ${r.left.join('; ')}`] : [])]);
+      }
+      if (verb === 'draw') {
+        const path = drawFigure(root, io, need(target, this.usage), need(str(a.flags.about), this.usage), force);
+        return print(io, [`wrote ${path}, recorded as AI-generated; look at it in Excalidraw, then run \`book figures\``]);
+      }
+      throw new BookError(`usage: book ${this.usage}`);
+    },
+  },
+  cover: {
+    usage: 'cover concepts | art <concept> [--service gemini|openai|prompts] | build <concept> [--art file] | import <file> --for wrap|kindle|leanpub [--ai-art service] | check | sheet',
+    help: 'concepts, art, text and checks of the covers',
+    values: ['service', 'art', 'for', 'ai-art'],
+    pinned: true,
+    lock: false,
+    async run(a, io, root) {
+      const [verb, target] = a.positional;
+      if (verb === 'concepts') return print(io, concepts(root, io).map((id) => `cover/concepts/${id}.md`));
+      if (verb === 'art') {
+        const r = await makeArt(root, io, need(target, this.usage), str(a.flags.service));
+        if (r.files.length) return print(io, r.files);
+        return print(io, [...(r.why ? [r.why] : []), 'Nothing was sent. Paste this prompt into an image service:', '', r.prompt, '', `Save the images into ${r.folder}/, then run \`book cover build ${target}\`.`]);
+      }
+      return withLock(root, io, `book cover ${verb ?? ''}`, () => {
+        if (verb === 'build') return built(io, buildCovers(root, io, need(target, this.usage), { art: str(a.flags.art) }));
+        if (verb === 'import') return built(io, [importCover(root, io, resolve(io.cwd, need(target, this.usage)), need(str(a.flags.for), this.usage) as never, str(a.flags['ai-art']))]);
+        if (verb === 'check') {
+          const config = requireConfig(root);
+          const found = neededCoverProblems(root, io, config);
+          return print(io, [...found.flatMap((x) => (x.problems.length ? x.problems.map((p) => `! ${x.format}: ${p}`) : [`${x.format}: passes`])), '', disclosure(root)], found.some((x) => x.problems.length) ? EXIT.problem : EXIT.ok);
+        }
+        if (verb === 'sheet') {
+          const s = sheet(root, io);
+          return print(io, [`${s.file}: ${s.candidates.join(', ')}`]);
+        }
+        throw new BookError(`usage: book ${this.usage}`);
+      });
+    },
   },
   triage: {
     usage: 'triage <chapter> [--list] [--accept ids] [--reject ids --reason R] [--defer ids] [--done ids] [--severity id=v] [--kind id=v] [--place id=quote]',

@@ -21,3 +21,5 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[external-review]] — files to and from an outside editor
 - [[unattended-work]] — next steps, lock and spending limits
 - [[feedback-memory]] — lessons from repeated findings
+- [[figures]] — one source per figure, generated files and checks
+- [[covers]] — concepts, art, text and checks of the covers

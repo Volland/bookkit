@@ -12,6 +12,7 @@ import { bibliography, cite, sources, type Source } from './citations.js';
 import { fixDigitApostrophes, MATTER_TYPST, translate, type Problem } from './markua.js';
 import { checkPrograms, checkVersions } from './programs.js';
 import { copyrightData } from './copyright.js';
+import { records } from '../cover/record.js';
 
 export type Target = 'print' | 'screen' | 'epub' | 'leanpub';
 export const TARGETS: Target[] = ['print', 'screen', 'epub', 'leanpub'];
@@ -263,6 +264,8 @@ export function epubCover(root: string, config: Config, author: string): { path:
     if (!existsSync(own)) throw new BookError(`layout.cover names ${config.layout.cover}, which does not exist`, 1);
     return { path: own, placeholder: false };
   }
+  const made = records(root).kindle;
+  if (made && existsSync(join(root, made.file))) return { path: join(root, made.file), placeholder: false };
   const out = join(root, WORK, 'cover.png');
   mkdirSync(dirname(out), { recursive: true });
   const engine = stageEngine(root, join(root, WORK));

@@ -26,7 +26,7 @@ Text is measured with the font files the book embeds. The same measures give the
 
 ### Gray by role
 
-Each palette role has a print partner: a gray, and for lines a dash pattern. The check compares roles used in one figure and fails when two of them look alike in print.
+Each palette role has a print partner, a gray. Lines that differ only in color fail the check, which asks for a second difference such as a dash; fills fail when their grays look alike. The tool adds no dash pattern of its own, because it would change what a dashed line means in the drawing.
 
 ### Covers as layers
 

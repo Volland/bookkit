@@ -2,6 +2,8 @@
 import { join } from 'node:path';
 import type { Config, ReviewKind } from '../config.js';
 import { bookFiles, walk } from '../project.js';
+import { history } from '../history.js';
+import { KEY_VARIABLE } from '../cover/art.js';
 import { hasPrintBuild } from '../build/index.js';
 import { PKG_ROOT, type Io } from '../io.js';
 import { listProfiles } from '../profiles.js';
@@ -66,6 +68,8 @@ export interface Question {
   /** The release that added the question. */
   release: string;
   programs?: string[];
+  /** A word about the answer just given. */
+  after?(io: Io, value: unknown): string | null;
   /** False when the question does not apply to these answers. */
   applies?: (answers: Answers) => boolean;
 }
@@ -93,6 +97,16 @@ export const QUESTIONS: Question[] = [
   reviewQuestion('technical'),
   reviewQuestion('beta'),
   reviewQuestion('editorial'),
+  // @tg: implements:: [[openspec:book-setup#Figure and cover choices]]
+  { key: 'palette', group: 'palette', text: 'Figure palette', help: 'The accent color of figures; `profile` takes the one of your author profile.', option: 'palette', path: 'figures.palette', kind: 'choice', choices: () => ['profile', 'blue', 'teal', 'green', 'plum', 'slate'], def: () => 'profile', release: '0.1.0' },
+  {
+    key: 'cover_source', group: 'cover', text: 'Cover art comes from', help: 'Art from Gemini or ChatGPT with your own key, prompts you paste, or a finished file.', option: 'cover-source', path: 'cover.source', kind: 'choice', choices: () => ['prompts', 'gemini', 'openai', 'file'], def: () => 'prompts', release: '0.1.0',
+    after(io, value) {
+      const variable = KEY_VARIABLE[String(value)];
+      if (!variable) return null;
+      return io.env[variable] ? `${variable} is set.` : `${variable} is not set. Set it in your environment; until then \`book cover art\` writes prompts to paste. The key is never stored in the book.`;
+    },
+  },
   { key: 'trim', group: 'layout', text: 'Page size', help: 'The KDP paperback trim size.', option: 'trim', path: 'layout.trim', kind: 'choice', choices: () => ['6x9in', '7x10in', '7.5x9.25in', '8.5x11in', '5.5x8.5in', '5x8in'], def: () => '6x9in', release: '0.1.0' },
   { key: 'interior', group: 'layout', text: 'Interior', help: 'bw is cheaper to print; color keeps color in the paperback.', option: 'interior', path: 'layout.interior', kind: 'choice', choices: () => ['bw', 'color'], def: () => 'bw', release: '0.1.0' },
   { key: 'paper', group: 'layout', text: 'Paper', help: 'white for technical books; cream is thicker.', option: 'paper', path: 'layout.paper', kind: 'choice', choices: () => ['white', 'cream'], def: () => 'white', release: '0.1.0' },
@@ -113,6 +127,8 @@ export const GROUPS: Group[] = [
   { name: 'workflow', optional: true, due: () => false },
   { name: 'reviewers', due: (root) => bookFiles(root).some((f) => (f.role === 'chapter' || f.role === 'introduction') && PAST_ALPHA.includes(f.stage)) },
   { name: 'layout', due: (root) => hasPrintBuild(root) || bookFiles(root).some((f) => f.stage === 'final') },
+  { name: 'palette', due: (root) => walk(root, 'figures', '.excalidraw').length > 0 },
+  { name: 'cover', due: (root) => history(root).some((e) => e.target === 'book' && e.to === 'complete') },
 ];
 
 export const questionsOf = (group: string): Question[] => QUESTIONS.filter((q) => q.group === group);

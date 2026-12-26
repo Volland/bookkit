@@ -1,4 +1,5 @@
 // Moving chapters and the book from idea to publication, one checked and recorded step at a time.
+import { neededCoverProblems } from './cover/cover.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireConfig, type Config, type ReviewKind } from './config.js';
@@ -212,21 +213,21 @@ export type BookStage = 'concept' | 'early-access' | 'complete' | 'production' |
 
 export interface Need {
   target: Target;
-  /** The config key of the finished cover this format needs. */
-  cover?: 'cover' | 'wrap';
+  /** The cover this format needs. */
+  cover?: 'wrap' | 'kindle' | 'leanpub';
 }
 
 /** What a shop needs, in one table that the gate, the cover check and the program list read. */
 export function formatsFor(config: Config): Need[] {
   const out: Need[] = [];
-  if (config.shops.includes('leanpub')) out.push({ target: 'leanpub', cover: 'cover' });
+  if (config.shops.includes('leanpub')) out.push({ target: 'leanpub', cover: 'leanpub' });
   if (config.shops.includes('kdp')) out.push(...editionFormats(config));
   return out;
 }
 
 export let editionFormats: (config: Config) => Need[] = () => [
   { target: 'print', cover: 'wrap' },
-  { target: 'epub', cover: 'cover' },
+  { target: 'epub', cover: 'kindle' },
 ];
 export function setEditionFormats(f: (config: Config) => Need[]): void {
   editionFormats = f;
@@ -247,15 +248,7 @@ const finalFiles: BookCondition = {
 
 const covers: BookCondition = {
   id: 'covers',
-  check(root, _io, config) {
-    const out: string[] = [];
-    for (const key of new Set(formatsFor(config).flatMap((n) => n.cover ?? []))) {
-      const path = config.layout[key];
-      if (!path) out.push(key === 'wrap' ? 'no finished print cover: name the wrap PDF in layout.wrap' : 'the cover is still the placeholder: name a finished one in layout.cover');
-      else if (!existsSync(join(root, path))) out.push(`layout.${key} names ${path}, which does not exist`);
-    }
-    return out;
-  },
+  check: (root, io, config) => neededCoverProblems(root, io, config).flatMap((c) => c.problems),
 };
 
 const validFiles: BookCondition = {
