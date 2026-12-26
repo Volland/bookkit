@@ -2,29 +2,29 @@
 import { requireConfig, type Config } from '../config.js';
 import { BookError, EXIT, type Io } from '../io.js';
 import { mergeStyles } from '../profiles.js';
+import { formatOf } from '../formats/index.js';
 import { requireFile, type BookFile } from '../project.js';
-import { stagesOf, unmet, type Stage } from '../gates.js';
+import { flowOf, doneBy, reviewOfRule } from '../flows/index.js';
+import { gateOf, nextStageOf, unmet } from '../gates.js';
 import { context } from '../stages.js';
 import { record } from '../history.js';
 import { measure, worse, type Wording } from '../checks/wording.js';
 import { newBudget, type Budget } from '../spend.js';
-import { agentReview, type AgentRole } from './run.js';
+import { agentReview } from './run.js';
 import { applyFindings, undo } from './apply.js';
 import { openFindings } from './triage.js';
 import { groupOf } from './findings.js';
 
 /** The agent reviews the next gate of a chapter needs, in their order. */
-function rolesFor(config: Config, to: Stage | undefined, wordingFails: boolean): AgentRole[] {
-  const w = config.workflow.reviews;
-  const out: AgentRole[] = [];
-  if (to === 'beta' && w.technical === 'agent') out.push('technical');
-  if (to === 'editorial' && w.beta === 'agent') out.push('beta');
-  if (to === 'final' && w.editorial === 'agent') out.push('clarity', 'copy');
-  if (wordingFails) out.push('wording');
-  return out;
+function rolesFor(config: Config, file: BookFile, to: string | undefined, wordingFails: boolean): string[] {
+  const flow = flowOf(config);
+  const kinds = to ? gateOf(file, to, config).flatMap(({ rule }) => reviewOfRule(flow, rule) ?? []) : [];
+  const out = kinds.filter((k) => doneBy(config, k) === 'agent').flatMap((k) => {
+    const standIns = flow.type.reviews[k]?.agent.flatMap((r) => reviewOfRule(flow, r) ?? []) ?? [];
+    return standIns.length ? standIns : [k];
+  });
+  return [...new Set([...out, ...(wordingFails ? ['wording'] : [])])];
 }
-
-const nextStage = (file: BookFile): Stage | undefined => stagesOf(file)[stagesOf(file).indexOf(file.stage as Stage) + 1];
 
 const measures = (w: Wording): string => w.measures.filter((m) => m.count).map((m) => `${m.name} ${m.rate}`).join(', ') || 'nothing';
 
@@ -51,9 +51,9 @@ export function improve(root: string, io: Io, ref: string, o: ImproveOptions = {
 
   for (let round = 1; round <= max; round++) {
     const file = requireFile(root, ref);
-    const to = nextStage(file);
-    const before = measure(file.text, style);
-    const roles = rolesFor(config, to, !before.ok);
+    const to = nextStageOf(file, config);
+    const before = measure(file.text, style, formatOf(config));
+    const roles = rolesFor(config, file, to, !before.ok);
     const made: string[] = [];
     let fresh = 0;
 
@@ -75,7 +75,7 @@ export function improve(root: string, io: Io, ref: string, o: ImproveOptions = {
       if (waitsForAuthor(root, path, o.auto === true)) break;
     }
 
-    const after = measure(requireFile(root, ref).text, style);
+    const after = measure(requireFile(root, ref).text, style, formatOf(config));
     const bad = made.length ? worse(before, after) : [];
     if (bad.length) {
       for (const finding of [...made].reverse()) undo(root, io, ref, finding);

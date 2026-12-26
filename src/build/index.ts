@@ -1,10 +1,13 @@
 // print, screen, epub and leanpub from the same Markdown.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { requireConfig, type Config } from '../config.js';
+import { flowOf } from '../flows/index.js';
 import { BookError, PKG_ROOT, type Io } from '../io.js';
-import { cleanChapter, joinLines, sha } from '../markdown.js';
+import { sha } from '../markdown.js';
+import type { Clean } from '../formats/format.js';
+import { markua, joinLines } from '../formats/markua.js';
 import { bookFiles, isPart, put, readIf, write, walk, type BookFile } from '../project.js';
 import { loadProfile } from '../profiles.js';
 import { codeColumns, renderSnippets } from '../listings.js';
@@ -129,8 +132,9 @@ const report = (problems: Problem[]): void => {
   if (problems.length) throw new BookError(problems.map((p) => `${p.file}:${p.line}: ${p.message}`).join('\n'), 1);
 };
 
-function cleaned(p: Prepared): ReturnType<typeof cleanChapter> {
-  const clean = cleanChapter(p.text);
+/** The targets of this file are made from Markua; another format brings its own. */
+function cleaned(p: Prepared): Clean {
+  const clean = markua.clean(p.text);
   report(clean.leftovers.map((l) => ({ file: p.file.path, line: l.line, message: `${l.what} would reach readers` })));
   return clean;
 }
@@ -330,7 +334,9 @@ function buildEpub(root: string, io: Io, config: Config, a: Assembled, author: s
   );
   const warnings = cover.placeholder ? ['the cover is a placeholder; name a finished one in layout.cover'] : [];
   const check = validateEpub(io, out);
-  if (check === null) warnings.push('epubcheck is not installed, so the EPUB was not validated; production needs it (brew install epubcheck)');
+  // The book stage whose gate needs a valid EPUB, if the publisher has one.
+  const needs = Object.entries(flowOf(config).publisher.gates).find(([, rules]) => rules.some((r) => r.use === 'valid-files'))?.[0];
+  if (check === null) warnings.push(`epubcheck is not installed, so the EPUB was not validated${needs ? `; ${needs} needs it` : ''} (brew install epubcheck)`);
   else if (check) throw new BookError(`epubcheck rejects ${relative(root, out)}:\n${check}`, 1);
   return { target: 'epub', path: relative(root, out), size: statSync(out).size, placeholder: cover.placeholder, warnings };
 }
@@ -355,6 +361,9 @@ function buildLeanpub(root: string, a: Assembled): Result {
   const list: string[] = [];
   let matter = 'main';
   let bytes = 0;
+  const warnings: string[] = [];
+  // Leanpub looks for local files only in resources/, which is no part of the path in the text.
+  const images = join(out, 'resources');
   const emit = (name: string, text: string) => {
     write(out, name, text);
     bytes += Buffer.byteLength(text);
@@ -370,14 +379,16 @@ function buildLeanpub(root: string, a: Assembled): Result {
     if (p.file.role === 'bibliography' && a.cited.length) text += `\n\n${bibliography(a.cited, a.sources)}`;
     for (const m of text.matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)/g)) {
       const found = imageFile(root, p.file.path, m[1]!);
-      const to = resolve(out, m[1]!);
-      if (found && to.startsWith(out)) cpSync(found, to, { recursive: true });
+      if (!found) continue;
+      const to = resolve(images, m[1]!.replace(/^resources\//, ''));
+      if (to.startsWith(images + sep)) cpSync(found, to, { recursive: true });
+      else warnings.push(`${p.file.path}: Leanpub does not read the image ${m[1]}; keep it in manuscript/images/ and write images/<name>`);
     }
     emit(p.file.path.replace(/^manuscript\//, ''), `${text.replace(/\n+$/, '')}\n`);
   }
   if (a.cited.length && !a.files.some((p) => p.file.role === 'bibliography')) emit('bibliography.md', `# Bibliography\n\n${bibliography(a.cited, a.sources)}\n`);
   write(out, 'Book.txt', `${list.join('\n')}\n`);
-  return { target: 'leanpub', path: relative(root, out), size: bytes, warnings: [] };
+  return { target: 'leanpub', path: relative(root, out), size: bytes, warnings };
 }
 
 /** A fingerprint of everything a build reads, to tell whether a file in dist/ is current. */

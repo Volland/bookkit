@@ -12,6 +12,8 @@ The graph lines are cleaned out of every built file, so readers never see them.
 
 A chapter and the book each have a stage, and a stage changes only through a gate. A gate is a list of conditions the tool can check: words, TODO markers, listings, reviews, wording, figures, approval.
 
+The conditions come from the type and the publisher of the book. `book flow` lists them.
+
 A gate can be forced with `book advance <chapter> --force --reason "..."`. The override is recorded, shown by `book status`, and has to be confirmed before production. A book enters production only when every chapter is final, the covers exist, the permissions for borrowed material are settled and the files build and validate.
 
 ## Reviews remember the text they read
@@ -27,6 +29,8 @@ A review or an approval stores a fingerprint of what was read, figures included.
 ## Agents stay in their lane
 
 Each agent role reads only what it needs, writes findings rather than text, and has a cost limit. Changes come from `book apply`, one reversible step each. The tool records which chapters, figures and covers hold AI work, so you can answer the shops honestly.
+
+What a role is told comes from BookKit plus the rules you add; `book prompt <role>` shows the whole text. A role's fixed rules stay last, so an added rule cannot let it write files or invent quotes.
 
 Every run is kept in `.book/runs/`.
 

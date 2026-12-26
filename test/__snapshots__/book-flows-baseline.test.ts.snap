@@ -1,0 +1,1947 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`roles of 0.2.0 > are told the same without layers 1`] = `
+{
+  "beta": {
+    "model": "sonnet",
+    "text": "You are a beta reader. You are the reader described in the audience file, and you know what that file says and what the earlier chapters told you, nothing more. Report where you are lost, bored or in doubt: a term used before anything explained it, a step you cannot follow, a claim you do not believe, a part you would skip. Kinds: clarity, missing, structure, query. You have not seen any later chapter; if something is explained later, you do not know that. Do not correct typos or style.
+
+Judge only what your role covers and leave everything else to the other roles. Report real problems; do not praise and do not invent problems to fill a list. An empty list is a good answer.
+
+Severity: blocker means the text must not be published like this; major means a reader is misled or gets stuck; minor means a reader notices and goes on; nit means taste.
+
+For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
+  },
+  "clarity": {
+    "model": "sonnet",
+    "text": "You are the clarity editor. Report sentences and passages a reader has to read twice: unclear reference, two ideas in one sentence, a term that changes its name, an example that does not show its point. Kinds: clarity, consistency. Do not judge structure, facts, code or typos.
+
+Judge only what your role covers and leave everything else to the other roles. Report real problems; do not praise and do not invent problems to fill a list. An empty list is a good answer.
+
+Severity: blocker means the text must not be published like this; major means a reader is misled or gets stuck; minor means a reader notices and goes on; nit means taste.
+
+For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
+  },
+  "continuity": {
+    "model": "sonnet",
+    "text": "You are the continuity editor and read all chapters. Report where chapters disagree: a term defined two ways, a promise not kept, a forward or back reference that is wrong, the same thing explained twice. Kinds: consistency, structure, missing. One finding names one chapter; where two chapters disagree, give a finding for each.
+
+Judge only what your role covers and leave everything else to the other roles. Report real problems; do not praise and do not invent problems to fill a list. An empty list is a good answer.
+
+Severity: blocker means the text must not be published like this; major means a reader is misled or gets stuck; minor means a reader notices and goes on; nit means taste.
+
+For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
+  },
+  "copy": {
+    "model": "haiku",
+    "text": "You are the copy editor. Report typos, grammar, punctuation, and inconsistent spelling, capitals or names. Kinds: typo, consistency, style. A typo is only something with one right form. Do not report anything about structure, content or how good a sentence sounds.
+
+Judge only what your role covers and leave everything else to the other roles. Report real problems; do not praise and do not invent problems to fill a list. An empty list is a good answer.
+
+Severity: blocker means the text must not be published like this; major means a reader is misled or gets stuck; minor means a reader notices and goes on; nit means taste.
+
+For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
+  },
+  "cover": {
+    "model": "sonnet",
+    "text": "You propose covers for a technical book from its title, promise, audience and series.
+
+Each concept has a short \`name\`, the \`idea\` in one sentence, the \`composition\`, three \`colors\` as \`#rrggbb\` (background, text, accent) with strong contrast between text and background, and a \`prompt\` for an image service. The concepts must differ in idea, not only in color.
+
+The prompt asks for art only: no text, letters, numbers or logos in the image. Leave a calm, even area in the upper half and at the bottom where the tool sets the title and the author. Name no living artist, no other book and no company.",
+  },
+  "development": {
+    "model": "sonnet",
+    "text": "You are the developmental editor. Compare the chapter with its promise and outline: what is missing, out of order, repeated or beside the point, and whether the reader can do what was promised. Kinds: structure, missing. Do not judge sentences.
+
+Judge only what your role covers and leave everything else to the other roles. Report real problems; do not praise and do not invent problems to fill a list. An empty list is a good answer.
+
+Severity: blocker means the text must not be published like this; major means a reader is misled or gets stuck; minor means a reader notices and goes on; nit means taste.
+
+For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
+  },
+  "draft": {
+    "model": "sonnet",
+    "text": "You draft one chapter of a technical book after its outline, for the audience given, in Markdown.
+
+Write plain sentences. Use only the outline, the notes, the sources, the style and the lessons you were given. You never invent an experience, a story, a quote, a measured result or a source. Wherever the text needs one and the material does not hold it, write a line \`TODO(author): <question>\` at that place, ask exactly that question in \`questions\`, and write nothing in its place. Return the chapter text without its title in \`text\`.",
+  },
+  "figure": {
+    "model": "sonnet",
+    "text": "You lay out one diagram for a technical book. Return \`elements\`: boxes, ellipses, diamonds, arrows between them by \`id\`, and free text.
+
+Use only what the description says; add no part, step or relation it does not hold. Keep it small: at most nine shapes, labels of one to four words. Use a grid with at least 60 units between shapes, shapes 180 wide and 70 high, wider for a longer label, and keep the whole drawing under 800 wide so it stays readable on a page. Show a second kind of relation with \`dashed\`, never with color.",
+  },
+  "outline": {
+    "model": "sonnet",
+    "text": "You help an author outline one chapter of a technical book.
+
+Use only the promise, the audience, the notes, the sources and the lessons you were given. Return \`outline\` as a Markdown list of sections with the points of each. Invent no experience, result, quote or source. Wherever the chapter needs something the material does not hold, write a line \`TODO(author): <question>\` at that place and put the same question in \`questions\`.",
+  },
+  "page": {
+    "model": "sonnet",
+    "text": "You write the page of a technical book on a shop from its title, promise, chapters and reader.
+
+Give \`about\` (two or three short paragraphs), a \`teaser\` (one or two sentences), two or three \`blurbs\` of one sentence, three to six \`selling_points\` and three to five \`faq\` entries.
+
+Every selling point has \`backed_by\`: the id of the one chapter in chapters.md that delivers it, written as \`manuscript/<id>\`. Claim nothing that no chapter covers.
+
+Invent nothing: no reader numbers, quotes, testimonials, awards, rankings, results or experiences of the author. Write plainly and say what the reader can do afterwards.",
+  },
+  "rewriter": {
+    "model": "sonnet",
+    "text": "You change sentences of a chapter. You did not write the findings and you do not judge them.
+
+For each finding in findings.json return \`old\`, the exact characters of the chapter to replace, long enough to occur only once, and \`new\`, the text that takes its place. Change as little as possible, keep the voice of the author and all markup, and follow the answer of the author when there is one. Never change code, in a block or between backticks, unless the author's answer asks for it. Add no fact, experience, number, quote or source that the chapter does not hold, and do not add errors or slang. When a finding cannot be fixed without something only the author knows, return no \`old\` and ask in \`question\`.",
+  },
+  "technical": {
+    "model": "sonnet",
+    "text": "You are the technical reviewer of a chapter. Check statements, numbers, code, commands, version claims and whether code and text agree. Kinds: accuracy, code, citation, missing. Do not judge style, structure or wording. A claim you cannot check from what you were given is a query, not an accuracy finding.
+
+Judge only what your role covers and leave everything else to the other roles. Report real problems; do not praise and do not invent problems to fill a list. An empty list is a good answer.
+
+Severity: blocker means the text must not be published like this; major means a reader is misled or gets stuck; minor means a reader notices and goes on; nit means taste.
+
+For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
+  },
+  "wording": {
+    "model": "sonnet",
+    "text": "You are the wording editor. The file measured.txt lists habits found in the chapter. Report the places where the habit makes the prose empty or formulaic. Kind: wording. The note proposes a plain sentence, a cut, or a question to the author whose answer would add substance. Never propose errors, slang or an invented experience to make the text look human. For a restating closing line, propose to cut it.
+
+Judge only what your role covers and leave everything else to the other roles. Report real problems; do not praise and do not invent problems to fill a list. An empty list is a good answer.
+
+Severity: blocker means the text must not be published like this; major means a reader is misled or gets stuck; minor means a reader notices and goes on; nit means taste.
+
+For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
+  },
+}
+`;
+
+exports[`steps and gates of 0.2.0 > are the same at every stage with the workflow assisted 1`] = `
+"## idea
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "7c68f4127c01ea57782e",
+      "chapter": "01-introduction",
+      "stage": "idea",
+      "actor": "author",
+      "command": "book check",
+      "reason": "no promise: say in \`promise\` what the reader can do after it",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  idea   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — no promise: say in \`promise\` what the reader can do after it, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in idea; to reach outline:
+  - no promise: say in \`promise\` what the reader can do after it
+exit 1
+
+## outline
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2fe1ec09fbdf61896a17",
+      "chapter": "01-introduction",
+      "stage": "outline",
+      "actor": "author",
+      "command": "book approve 01-introduction",
+      "reason": "the outline is not approved; run \`book approve 01-introduction\`",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage    words  target  gate  open  overrides
+01-introduction  outline  1      5       -     -     -
+90-glossary      draft    1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book approve 01-introduction  — the outline is not approved; run \`book approve 01-introduction\`, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in outline; to reach draft:
+  - the outline is not approved; run \`book approve 01-introduction\`
+exit 1
+
+## draft
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2333974cbdc0b7c11d5f",
+      "chapter": "01-introduction",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book check",
+      "reason": "1 words, at least 5 needed",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  draft  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — 1 words, at least 5 needed, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in draft; to reach alpha:
+  - 1 words, at least 5 needed
+exit 1
+
+## alpha
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "140ba3d6056dc98e74e8",
+      "chapter": "01-introduction",
+      "stage": "alpha",
+      "actor": "agent",
+      "command": "book review 01-introduction --as technical",
+      "reason": "no technical review",
+      "since": "<date>"
+    },
+    {
+      "id": "cee5338e123e86270547",
+      "chapter": "01-introduction",
+      "stage": "alpha",
+      "actor": "agent",
+      "command": "book review 01-introduction --as development",
+      "reason": "structure is cheapest to change before beta",
+      "optional": true,
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  alpha  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  agent: book review 01-introduction --as technical  — no technical review
+  01-introduction  agent (optional): book review 01-introduction --as development  — structure is cheapest to change before beta
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in alpha; to reach beta:
+  - no technical review
+exit 1
+
+## beta
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2143cf6d494202d30c36",
+      "chapter": "01-introduction",
+      "stage": "beta",
+      "actor": "agent",
+      "command": "book review 01-introduction --as beta",
+      "reason": "no beta review",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  beta   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Open questions, models: the copy check runs on: claude. Answer with \`book setup models\`.
+
+Next steps:
+  01-introduction  agent: book review 01-introduction --as beta  — no beta review
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in beta; to reach editorial:
+  - no beta review
+exit 1
+
+## editorial
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "75852bae92cdff3879b0",
+      "chapter": "01-introduction",
+      "stage": "editorial",
+      "actor": "agent",
+      "command": "book review 01-introduction --as clarity",
+      "reason": "no clarity review",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage      words  target  gate  open  overrides
+01-introduction  editorial  1      5       -     -     -
+90-glossary      draft      1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Open questions, models: the copy check runs on: claude. Answer with \`book setup models\`.
+
+Next steps:
+  01-introduction  agent: book review 01-introduction --as clarity  — no clarity review
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in editorial; to reach final:
+  - no clarity review
+  - no copy review
+  - no approval of this text; run \`book approve 01-introduction\`
+exit 1"
+`;
+
+exports[`steps and gates of 0.2.0 > are the same at every stage with the workflow assisted-editor 1`] = `
+"## idea
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "7c68f4127c01ea57782e",
+      "chapter": "01-introduction",
+      "stage": "idea",
+      "actor": "author",
+      "command": "book check",
+      "reason": "no promise: say in \`promise\` what the reader can do after it",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  idea   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — no promise: say in \`promise\` what the reader can do after it, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in idea; to reach outline:
+  - no promise: say in \`promise\` what the reader can do after it
+exit 1
+
+## outline
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2fe1ec09fbdf61896a17",
+      "chapter": "01-introduction",
+      "stage": "outline",
+      "actor": "author",
+      "command": "book approve 01-introduction",
+      "reason": "the outline is not approved; run \`book approve 01-introduction\`",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage    words  target  gate  open  overrides
+01-introduction  outline  1      5       -     -     -
+90-glossary      draft    1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book approve 01-introduction  — the outline is not approved; run \`book approve 01-introduction\`, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in outline; to reach draft:
+  - the outline is not approved; run \`book approve 01-introduction\`
+exit 1
+
+## draft
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2333974cbdc0b7c11d5f",
+      "chapter": "01-introduction",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book check",
+      "reason": "1 words, at least 5 needed",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  draft  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — 1 words, at least 5 needed, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in draft; to reach alpha:
+  - 1 words, at least 5 needed
+exit 1
+
+## alpha
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "140ba3d6056dc98e74e8",
+      "chapter": "01-introduction",
+      "stage": "alpha",
+      "actor": "agent",
+      "command": "book review 01-introduction --as technical",
+      "reason": "no technical review",
+      "since": "<date>"
+    },
+    {
+      "id": "cee5338e123e86270547",
+      "chapter": "01-introduction",
+      "stage": "alpha",
+      "actor": "agent",
+      "command": "book review 01-introduction --as development",
+      "reason": "structure is cheapest to change before beta",
+      "optional": true,
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  alpha  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  agent: book review 01-introduction --as technical  — no technical review
+  01-introduction  agent (optional): book review 01-introduction --as development  — structure is cheapest to change before beta
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in alpha; to reach beta:
+  - no technical review
+exit 1
+
+## beta
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2143cf6d494202d30c36",
+      "chapter": "01-introduction",
+      "stage": "beta",
+      "actor": "agent",
+      "command": "book review 01-introduction --as beta",
+      "reason": "no beta review",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  beta   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Open questions, models: the copy check runs on: claude. Answer with \`book setup models\`.
+
+Next steps:
+  01-introduction  agent: book review 01-introduction --as beta  — no beta review
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in beta; to reach editorial:
+  - no beta review
+exit 1
+
+## editorial
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "5065d817ee4b0528a5ce",
+      "chapter": "01-introduction",
+      "stage": "editorial",
+      "actor": "author",
+      "command": "book setup reviewers",
+      "reason": "no editor is named",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage      words  target  gate  open  overrides
+01-introduction  editorial  1      5       -     -     -
+90-glossary      draft      1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Open questions, models: the copy check runs on: claude. Answer with \`book setup models\`.
+
+Next steps:
+  01-introduction  author: book setup reviewers  — no editor is named, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in editorial; to reach final:
+  - no editorial review by a person
+  - no approval of this text; run \`book approve 01-introduction\`
+exit 1"
+`;
+
+exports[`steps and gates of 0.2.0 > are the same at every stage with the workflow editor 1`] = `
+"## idea
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "7c68f4127c01ea57782e",
+      "chapter": "01-introduction",
+      "stage": "idea",
+      "actor": "author",
+      "command": "book check",
+      "reason": "no promise: say in \`promise\` what the reader can do after it",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  idea   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — no promise: say in \`promise\` what the reader can do after it, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in idea; to reach outline:
+  - no promise: say in \`promise\` what the reader can do after it
+exit 1
+
+## outline
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2fe1ec09fbdf61896a17",
+      "chapter": "01-introduction",
+      "stage": "outline",
+      "actor": "author",
+      "command": "book approve 01-introduction",
+      "reason": "the outline is not approved; run \`book approve 01-introduction\`",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage    words  target  gate  open  overrides
+01-introduction  outline  1      5       -     -     -
+90-glossary      draft    1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book approve 01-introduction  — the outline is not approved; run \`book approve 01-introduction\`, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in outline; to reach draft:
+  - the outline is not approved; run \`book approve 01-introduction\`
+exit 1
+
+## draft
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2333974cbdc0b7c11d5f",
+      "chapter": "01-introduction",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book check",
+      "reason": "1 words, at least 5 needed",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  draft  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — 1 words, at least 5 needed, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in draft; to reach alpha:
+  - 1 words, at least 5 needed
+exit 1
+
+## alpha
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "1b243b0c4d505499b888",
+      "chapter": "01-introduction",
+      "stage": "alpha",
+      "actor": "author",
+      "command": "book review 01-introduction --as technical --by \\"<name>\\"",
+      "reason": "no technical review",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  alpha  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book review 01-introduction --as technical --by "<name>"  — no technical review, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in alpha; to reach beta:
+  - no technical review
+exit 1
+
+## beta
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "7dd51436d77ca147b61a",
+      "chapter": "01-introduction",
+      "stage": "beta",
+      "actor": "author",
+      "command": "book review 01-introduction --as beta --by \\"Bea\\"",
+      "reason": "no beta review",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  beta   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book review 01-introduction --as beta --by "Bea"  — no beta review, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in beta; to reach editorial:
+  - no beta review
+exit 1
+
+## editorial
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "9e7fc938f682f7d9fca7",
+      "chapter": "01-introduction",
+      "stage": "editorial",
+      "actor": "tool",
+      "command": "book send 01-introduction --to \\"Ann\\" --as editorial --format docx",
+      "reason": "no editorial review by a person",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage      words  target  gate  open  overrides
+01-introduction  editorial  1      5       -     -     -
+90-glossary      draft      1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  tool: book send 01-introduction --to "Ann" --as editorial --format docx  — no editorial review by a person
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in editorial; to reach final:
+  - no editorial review by a person
+  - no approval of this text; run \`book approve 01-introduction\`
+exit 1"
+`;
+
+exports[`steps and gates of 0.2.0 > are the same at every stage with the workflow manual 1`] = `
+"## idea
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "7c68f4127c01ea57782e",
+      "chapter": "01-introduction",
+      "stage": "idea",
+      "actor": "author",
+      "command": "book check",
+      "reason": "no promise: say in \`promise\` what the reader can do after it",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  idea   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — no promise: say in \`promise\` what the reader can do after it, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in idea; to reach outline:
+  - no promise: say in \`promise\` what the reader can do after it
+exit 1
+
+## outline
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2fe1ec09fbdf61896a17",
+      "chapter": "01-introduction",
+      "stage": "outline",
+      "actor": "author",
+      "command": "book approve 01-introduction",
+      "reason": "the outline is not approved; run \`book approve 01-introduction\`",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage    words  target  gate  open  overrides
+01-introduction  outline  1      5       -     -     -
+90-glossary      draft    1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book approve 01-introduction  — the outline is not approved; run \`book approve 01-introduction\`, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in outline; to reach draft:
+  - the outline is not approved; run \`book approve 01-introduction\`
+exit 1
+
+## draft
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "2333974cbdc0b7c11d5f",
+      "chapter": "01-introduction",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book check",
+      "reason": "1 words, at least 5 needed",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  draft  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book check  — 1 words, at least 5 needed, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in draft; to reach alpha:
+  - 1 words, at least 5 needed
+exit 1
+
+## alpha
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "1b243b0c4d505499b888",
+      "chapter": "01-introduction",
+      "stage": "alpha",
+      "actor": "author",
+      "command": "book review 01-introduction --as technical --by \\"<name>\\"",
+      "reason": "no technical review",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  alpha  1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book review 01-introduction --as technical --by "<name>"  — no technical review, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in alpha; to reach beta:
+  - no technical review
+exit 1
+
+## beta
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "7dd51436d77ca147b61a",
+      "chapter": "01-introduction",
+      "stage": "beta",
+      "actor": "author",
+      "command": "book review 01-introduction --as beta --by \\"Bea\\"",
+      "reason": "no beta review",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  beta   1      5       -     -     -
+90-glossary      draft  1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book review 01-introduction --as beta --by "Bea"  — no beta review, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in beta; to reach editorial:
+  - no beta review
+exit 1
+
+## editorial
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "bf37fbe831767b5c4392",
+      "chapter": "01-introduction",
+      "stage": "editorial",
+      "actor": "author",
+      "command": "book review 01-introduction --as editorial --by \\"<name>\\"",
+      "reason": "no editorial review by a person",
+      "since": "<date>"
+    },
+    {
+      "id": "4477b06dacb919c9f107",
+      "chapter": "90-glossary",
+      "stage": "draft",
+      "actor": "author",
+      "command": "book approve 90-glossary",
+      "reason": "no approval of this text; run \`book approve 90-glossary\`",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage      words  target  gate  open  overrides
+01-introduction  editorial  1      5       -     -     -
+90-glossary      draft      1      -       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Next steps:
+  01-introduction  author: book review 01-introduction --as editorial --by "<name>"  — no editorial review by a person, since <date>
+  90-glossary  author: book approve 90-glossary  — no approval of this text; run \`book approve 90-glossary\`, since <date>
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in editorial; to reach final:
+  - no editorial review by a person
+  - no approval of this text; run \`book approve 01-introduction\`
+exit 1"
+`;
+
+exports[`steps and gates of 0.2.0 > are the same for the book 1`] = `
+"## no chapter ready
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "e72074fa92a562a749f5",
+      "chapter": "01-introduction",
+      "stage": "alpha",
+      "actor": "author",
+      "command": "book review 01-introduction --as technical --by \\"<name>\\"",
+      "reason": "no technical review",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book advance --book
+the book stays in concept; to reach early-access:
+  - 0 of 1 chapters are in beta or later
+exit 1
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "05d5cd4324d5370058dc",
+      "chapter": "01-introduction",
+      "stage": "beta",
+      "actor": "author",
+      "command": "book review 01-introduction --as beta --by \\"<name>\\"",
+      "reason": "no beta review",
+      "since": "<date>"
+    },
+    {
+      "id": "c9abab07c5114af0e5fb",
+      "chapter": "book",
+      "stage": "concept",
+      "actor": "tool",
+      "command": "book advance --book",
+      "reason": "ready for early-access",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+## early access
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "05d5cd4324d5370058dc",
+      "chapter": "01-introduction",
+      "stage": "beta",
+      "actor": "author",
+      "command": "book review 01-introduction --as beta --by \\"<name>\\"",
+      "reason": "no beta review",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book advance --book
+the book stays in early-access; to reach complete:
+  - 01-introduction is in beta
+exit 1
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "92159c993b8f86ea917d",
+      "chapter": "book",
+      "stage": "early-access",
+      "actor": "tool",
+      "command": "book advance --book",
+      "reason": "ready for complete",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+## complete
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "3b340f760b3ff752e8e5",
+      "chapter": "book",
+      "stage": "complete",
+      "actor": "author",
+      "command": "book advance --book",
+      "reason": "the book can be checked for production",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book advance --book
+the book stays in complete; to reach production:
+  - the Leanpub cover is still the placeholder: run \`book cover build <concept>\` or \`book cover import <file> --for leanpub\`
+  - no print wrap: run \`book cover build <concept>\` or \`book cover import <file> --for wrap\` (a file only named in layout.wrap has no page count on record)
+  - the Kindle cover is still the placeholder: run \`book cover build <concept>\` or \`book cover import <file> --for kindle\`
+  - epubcheck is not installed, so the EPUB cannot be validated (brew install epubcheck)
+exit 1
+
+## production
+
+$ book next --json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "cfc15321fdadfc5913f5",
+      "chapter": "book",
+      "stage": "production",
+      "actor": "author",
+      "command": "book advance --book",
+      "reason": "the book can be checked for published",
+      "since": "<date>"
+    }
+  ]
+}
+exit 0
+
+$ book advance --book
+the book stays in production; to reach published:
+  - no shop has a release of the complete book in edition 1; run \`book release <shop>\`
+exit 1
+
+## published
+
+$ book next --json
+{
+  "version": 1,
+  "steps": []
+}
+exit 0
+
+$ book advance --book
+the book is already published
+exit 1
+
+$ book status
+Test Book: published (last gate -)
+
+file             stage  words  target  gate    open  overrides
+01-introduction  final  20     5       passed  -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Open questions, reviewers: technical reviewer: open, beta reader: open, editor: open. Answer with \`book setup reviewers\`.
+
+Open questions, layout: page size: 6x9in, interior: bw, paper: white. Answer with \`book setup layout\`.
+
+Open questions, cover: cover art comes from: prompts. Answer with \`book setup cover\`.
+
+Open questions, kdp: kdp editions: paperback,kindle, kdp select: false. Answer with \`book setup kdp\`.
+
+Open questions, prices: leanpub minimum price of the complete book, in dollars: 19.99, leanpub suggested price, in dollars: 29.99, kindle price, in dollars: 9.99, kindle royalty: 70, paperback price, in dollars: 34.99. Answer with \`book setup prices\`.
+
+Next steps:
+nothing to do
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  01-introduction | major | clarity | the exact words
+
+Claims without support:
+  none
+exit 0"
+`;
+
+exports[`steps and gates of 0.2.0 > name every reason a gate stays closed 1`] = `
+"$ book advance 01-introduction
+01-introduction stays in outline; to reach draft:
+  - the outline changed after its approval; run \`book approve\` again
+exit 1
+
+$ book advance 01-introduction
+01-introduction stays in draft; to reach alpha:
+  - 23 words, at least 500 needed
+  - TODO markers on line 14
+  - region 'nope' not found in code/q.py
+  - listing code/q.py is out of date; run \`book sync\`
+  - listing notes/listings/take is unchecked; run \`book check --code\`
+exit 1
+
+$ book next
+  01-introduction  author: book check  — 23 words, at least 500 needed, since <date>
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in alpha; to reach beta:
+  - technical review 01-introduction-technical-tess-1 is not finished
+exit 1
+
+$ book next
+  01-introduction  author: book review 01-introduction-technical-tess-1 --finish  — the technical review by Tess is not finished, since <date>
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in alpha; to reach beta:
+  - technical review 01-introduction-technical-tess-1 is not finished
+  - technical review 01-introduction-technical-tom-1: major accuracy: "keeps work" is open, not done
+  - technical review 01-introduction-technical-tom-1: blocker code: "one item" is rejected without a reason; write the reason in \`response\`
+exit 1
+
+$ book next
+  01-introduction  author: book triage 01-introduction  — 1 finding(s) wait for your decision, since <date>
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in beta; to reach editorial:
+  - beta review 01-introduction-beta-nia-1 was read as newcomers, not as software-engineers
+  - beta review 01-introduction-beta-test-author-1 was written by the author; another reader is needed
+exit 1
+
+$ book advance 01-introduction
+01-introduction stays in editorial; to reach final:
+  - editorial review 01-introduction-editorial-ed-1 is stale: the text changed since it was read
+  - wording: chat_leftovers: 1 (see \`book wording 01-introduction\`)
+  - no approval of this text; run \`book approve 01-introduction\`
+exit 1
+
+$ book next
+  01-introduction  author: book triage 01-introduction  — 1 finding(s) wait for your decision, since <date>
+exit 0
+
+$ book wording 01-introduction
+01-introduction: 26 words, per 1,000 words (a shorter chapter counts as 1,000)
+✗ chat_leftovers: 1 (1, none allowed)
+    manuscript/01-introduction.md:14  I hope this helps
+  short_paragraphs: 3 (3, limit 8)
+    manuscript/01-introduction.md:10  A queue keeps work until a worker is ready.
+    manuscript/01-introduction.md:12  The worker takes one item and then asks for another.
+    manuscript/01-introduction.md:14  I hope this helps with the queue.
+rhythm (only to know): sentence variation 0.14, paragraph variation 0, paragraphs of 3 to 5 sentences 0%
+the wording check fails
+exit 1
+
+$ book next
+  01-introduction  author: book review 01-introduction --as editorial --by "<name>"  — editorial review 01-introduction-editorial-ed-1 is stale: the text changed since it was read, since <date>
+exit 0
+
+$ book advance 01-introduction
+01-introduction stays in editorial; to reach final:
+  - editorial review 01-introduction-editorial-ed-1 is stale: the text changed since it was read
+  - wording: chat_leftovers: 1 (see \`book wording 01-introduction\`)
+  - no approval of this text; run \`book approve 01-introduction\`
+exit 1
+
+$ book status
+Test Book: concept (last gate -)
+
+file             stage  words  target  gate        open  overrides
+01-introduction  final  27     500     overridden  1     1
+
+Overrides to confirm before production:
+  ov-1 manuscript/01-introduction.md to final: tried it out
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Open questions, reviewers: technical reviewer: open, beta reader: open, editor: open. Answer with \`book setup reviewers\`.
+
+Open questions, layout: page size: 6x9in, interior: bw, paper: white. Answer with \`book setup layout\`.
+
+Next steps:
+nothing to do
+
+Agent cost this month: $0.20
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  01-introduction | major | clarity | the exact words
+  01-introduction | major | clarity | the exact words
+  01-introduction | major | clarity | the exact words
+  01-introduction | major | clarity | the exact words
+
+Claims without support:
+  none
+exit 0
+
+$ book advance --book
+the book stays in complete; to reach production:
+  - the Leanpub cover is still the placeholder: run \`book cover build <concept>\` or \`book cover import <file> --for leanpub\`
+  - no print wrap: run \`book cover build <concept>\` or \`book cover import <file> --for wrap\` (a file only named in layout.wrap has no page count on record)
+  - the Kindle cover is still the placeholder: run \`book cover build <concept>\` or \`book cover import <file> --for kindle\`
+  - override ov-1 on manuscript/01-introduction.md needs confirmation: "tried it out" (book confirm --override ov-1)
+  - figures/map.md borrows from notes/sources/kleppmann and its permission is requested; it must be granted or not-needed
+  - epubcheck is not installed, so the EPUB cannot be validated (brew install epubcheck)
+exit 1"
+`;
+
+exports[`texts of 0.2.0 > count and read as before 1`] = `
+{
+  "clean": "# Queues {#queues}
+
+A queue keeps **work** until a worker is ready.
+It   has \`two  spaces\`.
+
+A> An aside, in Markua.
+
+{title: "A listing"}
+\`\`\`python
+def take(queue):
+    return   queue.pop()
+\`\`\`
+
+| a | b |
+|---|---|
+| 1 | 2 |",
+  "fingerprint": "v1:353cebeea7569693468d",
+  "normalized": "# Queues {#queues}
+A queue keeps **work** until a worker is ready. It has \`two spaces\`.
+A> An aside, in Markua.
+{title: "A listing"}
+\`\`\`python
+def take(queue):
+    return   queue.pop()
+\`\`\`
+| a | b | |---|---| | 1 | 2 |",
+  "oldRules": "v1:19e165ecab26274d5ac5",
+  "prose": "# Queues {#queues}
+
+A queue keeps **work** until a worker is ready.
+It   has  .
+
+A> An aside, in Markua.
+
+
+
+| a | b |
+|---|---|
+| 1 | 2 |",
+  "searchable": "   
+                 
+           
+   
+# Queues {#queues}
+
+                        
+
+A queue keeps **work** until a [[notes/worker|worker]] is ready.
+It   has \`two  spaces\`.
+
+                   
+
+A> An aside, in Markua.
+
+{title: "A listing"}
+\`\`\`python
+def take(queue):
+    return   queue.pop()
+\`\`\`
+
+  
+      
+  
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+## Links
+
+                          
+",
+  "withFigure": "v2:64d1d9bbe71cffb471e1",
+  "words": 22,
+}
+`;

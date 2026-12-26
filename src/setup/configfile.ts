@@ -1,8 +1,11 @@
 // The config of a new book: every setting with its default, and one line saying what it is.
 import { Document, visit } from 'yaml';
-import { isField, SHAPE, type Shape } from '../config.js';
+import { isField, shapeFor, type Shape } from '../config.js';
+import { flowOf } from '../flows/index.js';
 
 const NOTES: Record<string, string> = {
+  type: 'the kind of book: its stages and reviews; change it with `book setup`',
+  publisher: 'who publishes it: format, outputs and the last stages; change it with `book setup`',
   author: 'your profile in ~/.config/bookkit/profiles/',
   promise: 'what the reader can do after the book, in one sentence',
   layout: 'used by the print build and the cover; layout.cover and layout.wrap name finished cover files',
@@ -26,7 +29,7 @@ const defaults = (shape: Shape): Record<string, unknown> =>
 
 /** `values` are dotted paths that replace defaults. */
 export function configText(values: Record<string, unknown>): string {
-  const config = defaults(SHAPE);
+  const config = defaults(shapeFor(flowOf({ type: values.type as string | undefined, publisher: values.publisher as string | undefined })));
   for (const [path, value] of Object.entries(values)) {
     const keys = path.split('.');
     let at = config;

@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Config } from '../config.js';
 import { PKG_ROOT } from '../io.js';
+import { agentReviews } from '../review/register.js';
 
-/** Every role in `agents/`. */
-export const ROLES = ['technical', 'beta', 'development', 'clarity', 'copy', 'wording', 'continuity', 'rewriter', 'outline', 'draft', 'figure', 'cover', 'page'] as const;
+/** Every agent role: the registered reviews, then the roles that write or draw. */
+export const roles = (): string[] => [...agentReviews(), 'rewriter', 'outline', 'draft', 'figure', 'cover', 'page'];
+/** The roles that come with the tool. */
+export const ROLES: readonly string[] = roles();
 
 export interface Model {
   service: 'claude' | 'ollama';
@@ -26,16 +29,16 @@ export const modelText = (config: Config, role: string): string => config.agents
 // @tg: implements:: [[openspec:agent-models#Model per role]]
 export const modelFor = (config: Config, role: string): Model => parseModel(modelText(config, role)) ?? { service: 'claude', name: null };
 
-export const usesService = (config: Config, service: Model['service']): boolean => ROLES.some((r) => modelFor(config, r).service === service);
+export const usesService = (config: Config, service: Model['service']): boolean => roles().some((r) => modelFor(config, r).service === service);
 
 /** The config with another model for one role; the file stays as it is. */
 export const withModel = (config: Config, role: string, model: string): Config => ({ ...config, agents: { ...config.agents, roles: { ...config.agents.roles, [role]: model } } });
 
 /** What the agents run on, in one sentence for the author. */
 export function whoRuns(config: Config): string {
-  const local = ROLES.filter((r) => modelFor(config, r).service === 'ollama').map((r) => `${r} (${modelText(config, r)})`);
+  const local = roles().filter((r) => modelFor(config, r).service === 'ollama').map((r) => `${r} (${modelText(config, r)})`);
   if (!local.length) return 'Every agent role runs on Claude Code.';
-  return local.length === ROLES.length ? 'Every agent role runs on a local model.' : `Agent roles run on Claude Code, except ${local.join(', ')}.`;
+  return local.length === roles().length ? 'Every agent role runs on a local model.' : `Agent roles run on Claude Code, except ${local.join(', ')}.`;
 }
 
 /** What is known about a local model as the copy editor of a whole chapter. */

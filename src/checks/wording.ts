@@ -1,30 +1,8 @@
 // Habits that make prose read as machine-written, counted on prose only. Plain code, no model:
 // the same text always gives the same result.
-import { cleanChapter, stripInlineCode } from '../markdown.js';
+import type { Format, RunningLine } from '../formats/format.js';
+import { markua } from '../formats/markua.js';
 import type { Merged } from '../profiles.js';
-
-export interface ProseLine {
-  n: number;
-  text: string;
-}
-
-/** The lines a reader reads as running text: no code, markup, tables, headings or graph lines. */
-export function proseLines(chapter: string): ProseLine[] {
-  const out: ProseLine[] = [];
-  for (const line of cleanChapter(chapter).lines) {
-    if (line.code) continue;
-    let s = line.text;
-    if (/^\s*(#{1,6}\s|\||\{[^}]*\}\s*$|\*\s?\*\s?\*\s*$|---+\s*$|\[\^[^\]]+\]:|!\[|:::)/.test(s)) continue;
-    s = stripInlineCode(s)
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-      .replace(/\[\^[^\]]+\]|\[@[^\]]*\]/g, '')
-      .replace(/^\s*(?:[ABDEITWXQ]>|>)\s?/, '')
-      .replace(/\*\*|__|(?<![\w*])\*(?=\S)|(?<=\S)\*(?![\w*])/g, '');
-    out.push({ n: line.n, text: s });
-  }
-  return out;
-}
 
 interface Pattern {
   re: RegExp;
@@ -80,7 +58,7 @@ interface Paragraph {
   text: string;
 }
 
-function paragraphs(ls: ProseLine[]): Paragraph[] {
+function paragraphs(ls: RunningLine[]): Paragraph[] {
   const out: Paragraph[] = [];
   let buf: string[] = [];
   let start = 0;
@@ -193,12 +171,12 @@ export interface Wording {
   rhythm: { sentence_cv: number; paragraph_cv: number; paragraphs_of_3_to_5: number };
 }
 
-const find = (ls: ProseLine[], re: RegExp): Hit[] => ls.flatMap((l) => [...l.text.matchAll(re)].map((m) => ({ line: l.n, text: m[0].trim().slice(0, 90) })));
+const find = (ls: RunningLine[], re: RegExp): Hit[] => ls.flatMap((l) => [...l.text.matchAll(re)].map((m) => ({ line: l.n, text: m[0].trim().slice(0, 90) })));
 
 // @tg: implements:: [[openspec:wording-gate#Measured habits]]
 // @tg: implements:: [[openspec:wording-gate#Blockers and densities]]
-export function measure(chapter: string, style: Pick<Merged, 'limits' | 'banned' | 'allow'>): Wording {
-  const ls = proseLines(chapter);
+export function measure(chapter: string, style: Pick<Merged, 'limits' | 'banned' | 'allow'>, format: Format = markua): Wording {
+  const ls = format.running(chapter);
   const words = ls.reduce((n, l) => n + wordsOf(l.text), 0);
   const paras = paragraphs(ls);
   const shape = structural(paras);

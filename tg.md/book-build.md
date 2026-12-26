@@ -10,6 +10,8 @@ The port of the reference build: one reading of a chapter, written as paperback,
 
 Cleaning, listings, citations and Markua are functions on text; Pandoc writes Typst or EPUB from the result. The Leanpub copy stops before the translation.
 
+The images of the Leanpub copy go to `resources/`, the only folder where Leanpub looks for them; the text keeps its paths. A path that leaves the folder is reported.
+
 - motivated_by:: [[decisions#TypeScript, with bookkit merged in]]
 
 [[src/build/index.ts#build]] and [[src/build/markua.ts#translate]].

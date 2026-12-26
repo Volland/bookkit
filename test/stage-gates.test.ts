@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { writeFileSync } from 'node:fs';
-import { addCondition } from '../dist/gates.js';
+import { CONDITIONS } from '../dist/gates.js';
+import { technical } from '../dist/flows/index.js';
 import { setFront } from '../dist/markdown.js';
 import { chapter, hashes, newBook, ok, review, finding, toStage, writeBody, BODY, type Book } from './helpers.js';
 
@@ -422,7 +423,14 @@ describe('corrections', () => {
 });
 
 describe('new conditions', () => {
-  const add = () => addCondition('final', { id: 'new-rule', check: () => ['the new rule is not met'] });
+  const add = () => {
+    CONDITIONS['new-rule'] = { says: () => 'the new rule', check: () => [{ reason: 'the new rule is not met', actor: 'author', command: 'book check' }] };
+    technical.gates.final!.push({ use: 'new-rule' });
+    return () => {
+      technical.gates.final!.pop();
+      delete CONDITIONS['new-rule'];
+    };
+  };
 
   // @tg: verifies:: [[openspec:stage-gates#New conditions start at the next gate#Final before the upgrade]]
   it('leaves a final chapter final', async () => {

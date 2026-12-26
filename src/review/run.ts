@@ -2,11 +2,11 @@
 // review note is written.
 import { readFileSync } from 'node:fs';
 import { modelFor } from '../agents/models.js';
-import { runStage } from '../agents/runner.js';
+import { instructions, runStage, type Input } from '../agents/runner.js';
 import type { Config } from '../config.js';
 import { fingerprint, snapshot } from '../history.js';
 import { BookError, today, type Io } from '../io.js';
-import { cleanText } from '../markdown.js';
+import { formatOf } from '../formats/index.js';
 import { findAudience, loadAudiences, mergeStyles } from '../profiles.js';
 import { bookFiles, isPart, readIf, requireFile, type BookFile } from '../project.js';
 import { isCurrent, allReviews, reviewerNote, writeReview, type Finding, type Review } from '../reviews.js';
@@ -14,19 +14,14 @@ import { outlinePath, primaryAudience } from '../gates.js';
 import { measure } from '../checks/wording.js';
 import { lessonsInput } from '../lessons.js';
 import { withLock } from '../lock.js';
-import type { Budget } from '../spend.js';
+import { runs, type Budget } from '../spend.js';
+import { sha } from '../markdown.js';
 import { identity, KINDS, locate, SEVERITIES } from './findings.js';
+import { REVIEWS, type Material, type ReviewEntry } from './register.js';
 import { chaptersUpTo, saveExtras, type Extra } from './store.js';
 
-export const AGENT_ROLES = ['technical', 'beta', 'development', 'clarity', 'copy', 'wording', 'continuity'] as const;
-export type AgentRole = (typeof AGENT_ROLES)[number];
-
-const REVIEWER: Record<AgentRole, string> = {
-  technical: 'technical-reviewer', beta: 'beta-reader', development: 'developmental-editor', clarity: 'clarity-editor',
-  copy: 'copy-editor', wording: 'wording-editor', continuity: 'continuity-editor',
-};
-
-export const FINDINGS_SCHEMA = {
+/** The form of an answer, with the finding kinds a review may give. */
+export const findingsSchema = (kinds: readonly string[] = KINDS) => ({
   type: 'object',
   required: ['findings'],
   properties: {
@@ -37,7 +32,7 @@ export const FINDINGS_SCHEMA = {
         required: ['chapter', 'kind', 'severity', 'quote', 'note'],
         properties: {
           chapter: { type: 'string' },
-          kind: { enum: [...KINDS] },
+          kind: { enum: [...kinds] },
           severity: { enum: [...SEVERITIES] },
           quote: { type: 'string' },
           note: { type: 'string' },
@@ -47,7 +42,7 @@ export const FINDINGS_SCHEMA = {
       },
     },
   },
-};
+});
 
 interface Raw {
   chapter: string;
@@ -59,7 +54,7 @@ interface Raw {
   suggestion?: string;
 }
 
-const chapterInput = (f: BookFile) => ({ name: `${f.id}.md`, text: cleanText(f.text) });
+const chapterInput = (config: Config) => (f: BookFile) => ({ name: `${f.id}.md`, text: formatOf(config).text(f.text) });
 
 function styleRules(root: string, config: Config) {
   const m = mergeStyles(root, config.styles);
@@ -74,38 +69,37 @@ const audienceInput = (root: string, name: string) => {
 
 /** What a role reads besides its instructions. A beta reader's input ends at the current chapter. */
 // @tg: implements:: [[openspec:editorial-review#Beta reader reads like a reader]]
-function inputsFor(root: string, config: Config, role: AgentRole, file: BookFile, audience: string | null) {
-  const readers = audience ? audienceInput(root, audience) : [];
-  const lessons = lessonsInput(root, file, audience);
-  switch (role) {
-    case 'beta':
-      return [...readers, ...chaptersUpTo(root, file.path).map(chapterInput), ...lessons];
-    case 'continuity':
-      return [...bookFiles(root).filter((f) => f.exists && !isPart(f)).map(chapterInput), ...lessons];
-    case 'technical':
-      return [chapterInput(file), styleRules(root, config), ...lessons];
-    case 'development': {
+function inputsFor(root: string, config: Config, entry: ReviewEntry, file: BookFile, audience: string | null): Input[] {
+  const chapter = chapterInput(config);
+  const make: Record<Material, () => Input[]> = {
+    chapter: () => [chapter(file)],
+    'chapters so far': () => chaptersUpTo(root, file.path).map(chapter),
+    'all chapters': () => bookFiles(root).filter((f) => f.exists && !isPart(f)).map(chapter),
+    readers: () => (audience ? audienceInput(root, audience) : []),
+    style: () => [styleRules(root, config)],
+    promise: () => [{ name: 'promise.md', text: `Book: ${config.promise || 'not said'}\nChapter: ${String(file.data.promise ?? 'not said')}` }],
+    outline: () => {
       const outline = outlinePath(root, file);
-      const promise = `Book: ${config.promise || 'not said'}\nChapter: ${String(file.data.promise ?? 'not said')}`;
-      return [chapterInput(file), { name: 'promise.md', text: promise }, ...(outline ? [{ name: 'outline.md', text: readIf(root, outline)! }] : []), ...readers, ...lessons];
-    }
+      return outline ? [{ name: 'outline.md', text: readIf(root, outline)! }] : [];
+    },
     // @tg: implements:: [[openspec:wording-gate#Fix with substance]]
-    case 'wording': {
-      const w = measure(file.text, mergeStyles(root, config.styles));
+    habits: () => {
+      const w = measure(file.text, mergeStyles(root, config.styles), formatOf(config));
       const places = [...w.measures.filter((m) => m.failed), ...w.toRead]
         .flatMap((m) => m.hits.map((h) => `${m.name}, line ${h.line}: ${h.text}`))
         .join('\n');
-      return [chapterInput(file), styleRules(root, config), { name: 'measured.txt', text: places || 'no habit is over its limit' }, ...lessons];
-    }
-    default:
-      return [chapterInput(file), ...readers, styleRules(root, config), ...lessons];
-  }
+      return [{ name: 'measured.txt', text: places || 'no habit is over its limit' }];
+    },
+  };
+  return [...entry.reads.flatMap((m) => make[m]()), ...lessonsInput(root, file, audience, entry.name)];
 }
 
 export interface Reviewed {
   path: string;
   /** True when an earlier review of the same text stands and no agent ran. */
   skipped: boolean;
+  /** Set with `skipped` when the instructions of the role changed since that review. */
+  older?: boolean;
   findings: number;
   /** Findings whose quote is not in the chapter. */
   dropped: number;
@@ -118,16 +112,24 @@ export interface Reviewed {
 
 /** A finished review by an agent of this role, audience and text. */
 // @tg: implements:: [[openspec:unattended-work#Work is not paid twice]]
-export function currentReview(root: string, role: AgentRole, files: BookFile[], audience: string | null): Review | undefined {
+export function currentReview(root: string, role: string, files: BookFile[], audience: string | null): Review | undefined {
   return allReviews(root).find(
     (r) => r.role === role && r.agent && r.status !== 'in-progress' && (!audience || r.audience === audience) && files.every((f) => isCurrent(root, r, f)),
   );
 }
 
-export const audiencesFor = (config: Config, role: AgentRole, reader?: string): (string | null)[] => {
+/** Whether the role is told something else today than when it wrote this review. */
+// @tg: implements:: [[openspec:role-instructions#Reviews after an instruction changed]]
+function usedOlder(root: string, io: Io, role: string, r: Review): boolean {
+  const then = r.data.instructions ?? runs(root).find((x) => x.id === r.data.run)?.instructions;
+  return then !== undefined && then !== sha(instructions(root, role, io).text);
+}
+
+export const audiencesFor = (config: Config, role: string, reader?: string): (string | null)[] => {
   if (reader) return [reader];
-  if (role === 'beta') return config.audiences;
-  return [role === 'technical' || role === 'continuity' ? null : (config.audiences[0] ?? null)];
+  const { audience } = REVIEWS[role]!;
+  if (audience === 'each') return config.audiences;
+  return [audience === 'first' ? (config.audiences[0] ?? null) : null];
 };
 
 export interface ReviewOptions {
@@ -138,35 +140,37 @@ export interface ReviewOptions {
   dryRun?: boolean;
 }
 
-/** Run one role on a chapter, or on the whole book for continuity. */
+/** Run one review on a chapter, or on the whole book where it reads that. */
 // @tg: implements:: [[openspec:editorial-review#Reviewer roles]]
 // @tg: implements:: [[openspec:editorial-review#Findings]]
-export function agentReview(root: string, io: Io, role: AgentRole, ref: string | null, o: ReviewOptions): Reviewed[] {
+export function agentReview(root: string, io: Io, role: string, ref: string | null, o: ReviewOptions): Reviewed[] {
   const { config } = o;
-  if (role === 'continuity' && ref) throw new BookError('continuity reads the whole book: book review --book --as continuity');
-  if (role !== 'continuity' && !ref) throw new BookError(`name the chapter the ${role} review is about`);
+  const entry = REVIEWS[role]!;
+  const whole = entry.scope === 'book';
+  if (whole && ref) throw new BookError(`${role} reads the whole book: book review --book --as ${role}`);
+  if (!whole && !ref) throw new BookError(`name the chapter the ${role} review is about`);
   const all = bookFiles(root).filter((f) => f.exists && !isPart(f));
   const file = ref ? requireFile(root, ref) : all[0];
   if (!file) throw new BookError('the book has no chapter to read', 1);
-  const targets = role === 'continuity' ? all : [file];
+  const targets = whole ? all : [file];
   if (o.reader) loadAudiences(root, [o.reader]);
 
   return audiencesFor(config, role, o.reader).map((audience) => {
+    const reader = audience ?? (entry.audience === 'unnamed' ? primaryAudience({ root, config }) : null);
     if (o.dryRun) {
-      const inputs = inputsFor(root, config, role, file, audience ?? (role === 'technical' ? primaryAudience({ root, config }) : null));
+      const inputs = inputsFor(root, config, entry, file, reader);
       const input = { files: inputs.map((i) => i.name), characters: inputs.reduce((n, i) => n + i.text.length, 0) };
       return { path: '', skipped: false, findings: 0, dropped: 0, rejected: 0, cost: null, input };
     }
     const found = !o.again && currentReview(root, role, targets, audience);
-    if (found) return { path: found.path, skipped: true, findings: found.findings.length, dropped: 0, rejected: 0, cost: null };
+    if (found) return { path: found.path, skipped: true, older: usedOlder(root, io, role, found), findings: found.findings.length, dropped: 0, rejected: 0, cost: null };
 
-    const reader = audience ?? (role === 'technical' ? primaryAudience({ root, config }) : null);
     const chapters = targets.map((f) => ({ path: f.path, fingerprint: fingerprint(root, f.text) }));
     const task =
-      role === 'continuity'
+      whole
         ? 'Read the whole book. Name the chapter of each finding by its file name without `.md`.'
-        : `Review the chapter ${file.id}.${role === 'beta' ? ' Read the earlier chapters only as what you already read.' : ''} Set \`chapter\` to ${file.id}.`;
-    const ran = runStage<{ findings: Raw[] }>(root, io, config, o.budget, { role, task, inputs: inputsFor(root, config, role, file, reader), schema: FINDINGS_SCHEMA, chapters });
+        : `Review the chapter ${file.id}.${entry.reads.includes('chapters so far') ? ' Read the earlier chapters only as what you already read.' : ''} Set \`chapter\` to ${file.id}.`;
+    const ran = runStage<{ findings: Raw[] }>(root, io, config, o.budget, { role, task, inputs: inputsFor(root, config, entry, file, reader), schema: findingsSchema(entry.kinds), chapters });
 
     return withLock(root, io, `book review --as ${role}`, () => {
       const rejectedBefore = new Set<string>(allReviews(root).filter((r) => r.role === role).flatMap((r) => r.findings.filter((f) => f.status === 'rejected').map((f): string => `${f.target}#${f.finding}`)));
@@ -178,11 +182,11 @@ export function agentReview(root: string, io: Io, role: AgentRole, ref: string |
       for (const raw of ran.data.findings ?? []) {
         const id = String(raw.chapter ?? file.id).replace(/^manuscript\//, '').replace(/\.md$/, '');
         const target = targets.find((f) => f.id === id);
-        if (!target || !raw.quote || !locate(cleanText(target.text), raw.quote)) {
+        if (!target || !raw.quote || !locate(formatOf(config).text(target.text), raw.quote)) {
           dropped++;
           continue;
         }
-        const kind = (KINDS as readonly string[]).includes(raw.kind) ? raw.kind : 'clarity';
+        const kind = [raw.kind, 'clarity', entry.kinds[0]!].find((k) => entry.kinds.includes(k))!;
         const finding = identity(role, kind, raw.quote);
         const key: string = `${target.path}#${finding}`;
         if (rejectedBefore.has(key)) {
@@ -205,7 +209,7 @@ export function agentReview(root: string, io: Io, role: AgentRole, ref: string |
         if (raw.suggestion) extra[finding] = { seen: raw.quote };
       }
       const service = modelFor(config, role).service;
-      const by = reviewerNote(root, `${REVIEWER[role]}-${service === 'claude' ? 'agent' : service}`, 'AgentReviewer', `role: [${REVIEWER[role]}]\nagent: ${service}\n`);
+      const by = reviewerNote(root, `${entry.reviewer}-${service === 'claude' ? 'agent' : service}`, 'AgentReviewer', `role: [${entry.reviewer}]\nagent: ${service}\n`);
       const path = writeReview(
         root,
         {
@@ -215,6 +219,7 @@ export function agentReview(root: string, io: Io, role: AgentRole, ref: string |
           audience: audience ?? undefined,
           model: ran.record.model,
           run: ran.record.id,
+          data: { instructions: ran.record.instructions },
           chapters: targets.map((f) => ({ path: f.path, fingerprint: snapshot(root, f.text) })),
           findings,
         },

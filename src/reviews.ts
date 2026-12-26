@@ -5,6 +5,7 @@ import { edgeLine, EDGE_LINE, noteTypes, parseEdges, parseNote, setFront } from 
 import { read, walk, write, type BookFile } from './project.js';
 import { BookError } from './io.js';
 import { history, matches } from './history.js';
+import { REVIEWS } from './review/register.js';
 
 export type Severity = 'blocker' | 'major' | 'minor' | 'nit';
 export type FindingStatus = 'open' | 'accepted' | 'deferred' | 'rejected' | 'done';
@@ -26,7 +27,7 @@ export interface Finding {
 export interface Review {
   path: string;
   id: string;
-  /** technical, beta, editorial, clarity, copy, wording, development or continuity. */
+  /** The name of a registered review. */
   role: string;
   status: string;
   by: string;
@@ -39,11 +40,8 @@ export interface Review {
   findings: Finding[];
 }
 
-/** The `stage` value of the ontology for each role. */
-export const ONTOLOGY_STAGE: Record<string, string> = {
-  technical: 'technical', beta: 'beta', editorial: 'copyedit', copy: 'copyedit',
-  development: 'developmental', continuity: 'developmental', clarity: 'line', wording: 'line',
-};
+/** The review of a note that was written without `role`, from its schema stage. */
+const roleOfStage = (stage: string): string => Object.values(REVIEWS).find((r) => r.schemaStage === stage)?.name ?? stage;
 
 const targetPath = (t: string): string => (t.endsWith('.md') ? t : `${t}.md`);
 
@@ -62,7 +60,7 @@ export function parseReview(root: string, path: string): Review | null {
   return {
     path,
     id: path.replace(/^reviews\//, '').replace(/\.md$/, ''),
-    role: s(data.role, s(data.stage) === 'copyedit' ? 'editorial' : s(data.stage)),
+    role: s(data.role, roleOfStage(s(data.stage))),
     status: s(data.status, 'open'),
     by,
     agent: by !== '' && isAgent(root, by),
@@ -168,7 +166,7 @@ export function writeReview(root: string, r: NewReview, today: string): string {
   const path = `reviews/${first}-${r.role}-${slug}-${n}.md`;
   const front = setFront('', {
     type: 'BookReview',
-    stage: ONTOLOGY_STAGE[r.role] ?? 'technical',
+    stage: REVIEWS[r.role]!.schemaStage,
     role: r.role,
     status: r.status,
     received: today,

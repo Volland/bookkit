@@ -99,7 +99,7 @@ export function roomFor(prompt: string, limit: number): number | null {
 }
 
 /** The top level of the schema; Ollama holds the model to the rest. */
-function fits(data: unknown, schema: object): boolean {
+export function fits(data: unknown, schema: object): boolean {
   const s = schema as { required?: string[]; properties?: Record<string, { type?: string }> };
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return false;
   const d = data as Record<string, unknown>;

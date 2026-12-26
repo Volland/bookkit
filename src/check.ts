@@ -2,6 +2,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, type Config } from './config.js';
+import { bookStages, DEFAULT_PUBLISHER, DEFAULT_TYPE, flowOf, FIRST_BOOK_STAGE, LAST_STAGE, shopsOf } from './flows/index.js';
+import { stagesOf } from './gates.js';
 import { EXIT, type Io } from './io.js';
 import { parseNote } from './markdown.js';
 import { BOOK_NOTE, BOOK_TXT, bookEntries, bookFiles, isPart, read, readIf, walk, type BookFile } from './project.js';
@@ -12,6 +14,7 @@ import { findAudience, loadAudiences, loadProfile, mergeStyles, unintroducedIdea
 import { history, recordedStage, stillFinal } from './history.js';
 import { programList } from './build/programs.js';
 import { validIsbn } from './build/copyright.js';
+import { roleWarnings } from './agents/roles.js';
 import { figureFindings } from './diagrams/figures.js';
 
 export interface Finding {
@@ -117,12 +120,15 @@ function configuredChecks(root: string, io: Io, config: Config, files: BookFile[
     });
   }
 
+  for (const w of roleWarnings(root, io, config)) warn(w.code, w.file, w.message);
+
   try {
     loadProfile(io, config.author);
   } catch (e) {
     error('profile', 'book.config.yaml', (e as Error).message);
   }
-  if (config.early_access && !config.shops.includes('leanpub')) {
+  if (config.early_access && shopsOf(config).length && !config.shops.includes('leanpub')) {
+    // eslint-disable-next-line no-restricted-syntax -- the code of a finding, not a stage
     error('early-access', 'book.config.yaml', '`early_access: true` needs `shops` to include leanpub, because KDP sells complete books only');
   }
   for (const format of ['print', 'epub'] as const) {
@@ -135,21 +141,27 @@ function configuredChecks(root: string, io: Io, config: Config, files: BookFile[
   if (last) {
     const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
     if (!same(sorted(last.workflow), sorted(config.workflow))) error('workflow', 'book.config.yaml', 'the workflow differs from the recorded one; confirm it with `book setup`');
+    if ((last.type ?? DEFAULT_TYPE) !== config.type) error('workflow', 'book.config.yaml', `the type ${config.type} differs from the recorded ${last.type ?? DEFAULT_TYPE}; confirm it with \`book setup\``);
+    if ((last.publisher ?? DEFAULT_PUBLISHER) !== config.publisher) error('workflow', 'book.config.yaml', `the publisher ${config.publisher} differs from the recorded ${last.publisher ?? DEFAULT_PUBLISHER}; confirm it with \`book setup\``);
     if (!same(last.early_access, config.early_access)) error('workflow', 'book.config.yaml', 'early_access differs from the recorded value; confirm it with `book setup`');
   }
 
   for (const f of files) {
     if (isPart(f)) continue;
+    // @tg: implements:: [[openspec:book-flows#Stages known to the graph]]
+    const stages = stagesOf(f, config);
+    if (f.stage && !stages.includes(f.stage)) error('unknown-stage', f.path, `the stage ${f.stage} is not one of a ${flowOf(config).type.name} book: ${stages.join(', ')}`);
     const recorded = recordedStage(root, f.path);
     if (recorded === undefined) error('no-history', f.path, `no history; register it with \`book add ${f.id}\``);
     else if (recorded !== f.stage) {
       error('stage-edited', f.path, `the stage says ${f.stage || 'nothing'} and the recorded stage is ${recorded}; only the tool writes stages, so set \`stage: ${recorded}\` again`);
-    } else if (recorded === 'final' && !stillFinal(root, f)) {
+    } else if (recorded === LAST_STAGE && !stillFinal(root, f)) {
       // @tg: implements:: [[openspec:stage-gates#Finished work stays finished]]
-      error('final-changed', f.path, `the text changed after it was final; run \`book back ${f.id} --reason "..."\`${['production', 'published'].includes(bookStage(root)) ? ` or \`book correct ${f.id} --reason "..."\`` : ''}`);
+      error('final-changed', f.path, `the text changed after it was final; run \`book back ${f.id} --reason "..."\`${flowOf(config).publisher.corrections.includes(bookStage(root)) ? ` or \`book correct ${f.id} --reason "..."\`` : ''}`);
     }
   }
   const stage = bookStage(root);
+  if (!bookStages(flowOf(config).publisher).includes(stage)) error('unknown-stage', BOOK_NOTE, `the book stage ${stage} is not one of the publisher ${flowOf(config).publisher.name}: ${bookStages(flowOf(config).publisher).join(', ')}`);
   const recordedBook = recordedStage(root, 'book');
   if (recordedBook && recordedBook !== stage) error('stage-edited', BOOK_NOTE, `the book stage says ${stage} and the recorded stage is ${recordedBook}`);
 
@@ -163,7 +175,7 @@ const sorted = (v: unknown): unknown =>
     ? Object.fromEntries(Object.entries(v as object).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)]))
     : v;
 
-export const bookStage = (root: string): string => String(parseNote(readIf(root, BOOK_NOTE) ?? '').data.stage ?? 'concept');
+export const bookStage = (root: string): string => String(parseNote(readIf(root, BOOK_NOTE) ?? '').data.stage ?? FIRST_BOOK_STAGE);
 
 export const exitFor = (findings: Finding[]): number => (findings.some((f) => f.level === 'error') ? EXIT.problem : EXIT.ok);
 

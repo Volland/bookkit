@@ -13,6 +13,28 @@ The tool serves the author first but stays generic and covers technical books on
 
 Rejected: hardcoding one author's setup, and a public product from day one. Children's and other non-technical books are out of scope.
 
+## Book type and publisher are two choices
+
+A book has a type, which decides stages, reviews and instructions, and a publisher, which decides format, outputs and how the book ends. The workflow stays the third choice.
+
+- motivated_by:: [[decisions#Two tracks with recorded overrides]] {weight: primary}
+- amends:: [[decisions#Personal first, publishable later]] {since: "0.3.0", note: "non-technical books become possible; technical stays the only type for now"}
+
+A publisher lists the types it supports and knows chapters only by three milestones: drafted, readable and final. Every type shares idea, outline, draft and final, and chooses the stages between. A type can change until a chapter is drafted; a publisher can change later, with a reason, when the format is the same.
+
+Rejected: a tool for each publisher, one combined list that grows with every pair, separate plugin packages before there is a second user, and flows the author writes, which could weaken a gate unnoticed.
+
+## Role instructions have layers
+
+The rules of a role are joined from the tool, the type, the publisher, the author and the book. A new rule is a short file beside the others, never a copy of the whole prompt.
+
+- motivated_by:: [[decisions#Stages are skills, the tool owns state]] {weight: primary}
+- motivated_by:: [[decisions#Two-layer graph with feedback memory]] {weight: secondary}
+
+See [[role-instructions]]. An adopted lesson becomes such a rule with `book lesson teach`.
+
+Rejected: a whole prompt per publisher, which drifts from the shipped one with each release; edits in `.claude/agents/`, which an upgrade overwrote; and a command that rewrites prompts from all notes, which loses the link to the reviews.
+
 ## Style guides and audiences are configuration
 
 Style guides live in `styles/`, audiences in `audiences/`, and each book selects them in its config. Later style files override earlier ones.

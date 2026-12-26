@@ -8,12 +8,15 @@ import { BookError, EXIT, requireAuthor, type Io } from './io.js';
 import { parseNote, setFront } from './markdown.js';
 import { read, requireFile, write } from './project.js';
 import { mergeStyles } from './profiles.js';
+import { formatOf } from './formats/index.js';
 import { record } from './history.js';
-import { finishReview, openReview } from './stages.js';
+import { finishReview, openReview, requireReviewKind } from './stages.js';
 import { BLOCKERS, measure } from './checks/wording.js';
 import { withLock } from './lock.js';
 import { newBudget } from './spend.js';
-import { agentReview, AGENT_ROLES, type AgentRole } from './review/run.js';
+import { agentReview } from './review/run.js';
+import { REVIEWS } from './review/register.js';
+import { flowOf, reviewOfRule } from './flows/index.js';
 import { applyFindings, undo } from './review/apply.js';
 import { triage } from './review/triage.js';
 import { improve, requireRounds } from './review/improve.js';
@@ -22,7 +25,8 @@ import { importComments } from './review/import.js';
 import { originOf, ORIGINS } from './review/store.js';
 import { receive, reply, send } from './external/exchange.js';
 import { draftStage } from './drafting.js';
-import { decideLesson, lessons } from './lessons.js';
+import { decideLesson, lessons, promptsWith, teachLesson } from './lessons.js';
+import { instructions, rolesOf, syncRoles } from './agents/roles.js';
 import { nextSteps, renderSteps, type Actor } from './next.js';
 import { drawFigure } from './diagrams/draw.js';
 import { figureFindings, generate, importFigure } from './diagrams/figures.js';
@@ -57,7 +61,7 @@ const built = (io: Io, list: Built[]): number =>
 function wording(root: string, io: Io, ref: string, baseline: boolean): number {
   const file = requireFile(root, ref);
   const config = requireConfig(root);
-  const w = measure(file.text, mergeStyles(root, config.styles));
+  const w = measure(file.text, mergeStyles(root, config.styles), formatOf(config));
   // @tg: implements:: [[openspec:wording-gate#Calibrated to the author]]
   if (baseline) {
     const name = `baseline-${file.id}`;
@@ -79,7 +83,7 @@ function wording(root: string, io: Io, ref: string, baseline: boolean): number {
 
 export const EDITING_COMMANDS: Record<string, Command> = {
   review: {
-    usage: 'review <chapter> --as <role> [--reader A] [--again] [--dry-run] | review --book --as continuity | review <chapter> --as <role> --by <name> [--finish]',
+    usage: 'review <chapter> --as <role> [--reader A] [--again] [--dry-run] | review --book --as <role> [--by <name>] | review <chapter> --as <role> --by <name> [--finish]',
     help: 'review by an agent, or open and finish one by a person (--by)',
     values: ['as', 'by', 'reader'],
     switches: ['finish', 'again', 'book', 'dry-run'],
@@ -91,20 +95,41 @@ export const EDITING_COMMANDS: Record<string, Command> = {
       const role = need(str(a.flags.as), this.usage);
       const by = str(a.flags.by);
       if (by) {
-        const path = withLock(root, io, 'book review', () => openReview(root, io, ref!, { role, by, reader: str(a.flags.reader), extraRoles: [...AGENT_ROLES] }));
+        const path = withLock(root, io, 'book review', () => openReview(root, io, ref, { role, by, reader: str(a.flags.reader) }));
         return print(io, [`opened ${path}`, `Write findings there, then run \`book review ${path.replace(/^reviews\//, '').replace(/\.md$/, '')} --finish\`.`]);
       }
-      if (!(AGENT_ROLES as readonly string[]).includes(role)) {
-        throw new BookError(`an agent can review as ${AGENT_ROLES.join(', ')}; the ${role} review by an agent is clarity, then copy. For a person, add --by <name>`);
+      const config = requireConfig(root);
+      const kind = requireReviewKind(config, role);
+      // @tg: implements:: [[openspec:editorial-review#Editorial review has no single agent]]
+      const flow = flowOf(config);
+      const standIns = (flow.type.reviews[role]?.agent ?? []).flatMap((r) => reviewOfRule(flow, r) ?? []);
+      if (standIns.length || !REVIEWS[kind.name]?.reviewer) {
+        throw new BookError(`${standIns.length ? `the ${role} review by an agent is ${standIns.join(', then ')}` : `no agent does the ${role} review`}. For a person, add --by <name>`);
       }
-      const done = agentReview(root, io, role as AgentRole, ref, { config: requireConfig(root), budget: newBudget(), again: a.flags.again === true, reader: str(a.flags.reader), dryRun: a.flags['dry-run'] === true });
+      const done = agentReview(root, io, role, ref, { config, budget: newBudget(), again: a.flags.again === true, reader: str(a.flags.reader), dryRun: a.flags['dry-run'] === true });
       return print(io, done.map((r) =>
         r.input
           ? `the ${role} review would read ${r.input.characters} characters: ${r.input.files.join(', ')}; nothing ran`
           : r.skipped
-          ? `a current ${role} review of this text exists: ${r.path} (--again runs it anyway)`
+          ? `a current ${role} review of this text exists: ${r.path}${r.older ? '; it used earlier instructions of the role' : ''} (--again runs it anyway)`
           : `${r.path}: ${r.findings} finding(s)${r.dropped ? `, ${r.dropped} dropped because the quote is not in the text` : ''}${r.rejected ? `, ${r.rejected} you rejected before` : ''}${r.cost === null ? '' : `, $${r.cost.toFixed(2)}`}`,
       ));
+    },
+  },
+  // @tg: implements:: [[openspec:role-instructions#Show the instructions]]
+  prompt: {
+    usage: 'prompt <role>',
+    help: 'what a role is told, and the file each part comes from',
+    run(a, io, root) {
+      const role = need(a.positional[0], this.usage);
+      const known = rolesOf(requireConfig(root));
+      if (!known.includes(role)) throw new BookError(`no role \`${role}\`; the roles are ${known.join(', ')}`);
+      const { text, layers } = instructions(root, role, io);
+      return print(io, [
+        `Parts: ${[`agents/book-${role}.md of the tool`, ...layers.map((l) => `${l.name}${l.missing ? ' (from the role file; not on this computer)' : ''}`)].join(', ')}`,
+        '',
+        text,
+      ]);
     },
   },
   agents: {
@@ -177,6 +202,7 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     },
   },
   cover: {
+    group: 'covers',
     usage: 'cover concepts | art <concept> [--service gemini|openai|prompts] | build <concept> [--art file] | import <file> --for wrap|kindle|leanpub [--ai-art service|none] | check | sheet',
     help: 'concepts, art, text and checks of the covers',
     values: ['service', 'art', 'for', 'ai-art'],
@@ -207,6 +233,7 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     },
   },
   leanpub: {
+    group: 'shops',
     usage: 'leanpub [--facts] [--check]',
     help: 'the book page, price plan and launch texts for Leanpub',
     switches: ['facts', 'check'],
@@ -223,6 +250,7 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     },
   },
   kdp: {
+    group: 'shops',
     usage: 'kdp',
     help: 'collect the upload folder for KDP, check the limits and write the upload sheet',
     pinned: true,
@@ -233,6 +261,7 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     },
   },
   changes: {
+    group: 'shops',
     usage: 'changes --since leanpub|kdp|<number>|<date>',
     help: 'chapters that changed since a release, and whether the cover still fits',
     values: ['since'],
@@ -240,6 +269,7 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     run: (a, io, root) => print(io, changes(root, io, need(str(a.flags.since), 'changes --since <release>'))),
   },
   edition: {
+    group: 'editions',
     usage: 'edition new --chapters <chapter>,<chapter>',
     help: 'start the next edition of a published book (author only)',
     values: ['chapters'],
@@ -413,7 +443,8 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     },
   },
   lesson: {
-    usage: 'lesson [list] | lesson adopt|discard <lesson>',
+    usage: 'lesson [list] | lesson adopt|discard <lesson> | lesson teach <lesson> --role <role>',
+    values: ['role'],
     help: 'what repeated findings taught (deciding is yours only)',
     pinned: true,
     lock: false,
@@ -423,9 +454,17 @@ export const EDITING_COMMANDS: Record<string, Command> = {
         const all = lessons(root);
         return print(io, all.length ? all.map((l) => `${l.name}  ${l.status}  ${l.rule}`) : ['no lesson yet; one is proposed when two chapters break the same rule']);
       }
+      if (verb === 'teach') {
+        const config = requireConfig(root);
+        const role = need(str(a.flags.role), this.usage);
+        if (!rolesOf(config).includes(role)) throw new BookError(`--role must be one of ${rolesOf(config).join(', ')}`);
+        const path = await teachLesson(root, io, need(name, this.usage), role);
+        return print(io, [`${path} holds the rule`, ...syncRoles(root, io, config).saved]);
+      }
       if (verb !== 'adopt' && verb !== 'discard') throw new BookError(`usage: book ${this.usage}`);
       const l = await decideLesson(root, io, need(name, this.usage), verb === 'adopt' ? 'adopted' : 'retired');
-      return print(io, [`${l.name}: ${l.status}`]);
+      if (verb === 'adopt') return print(io, [`${l.name}: ${l.status}`, `Every role follows it now. To make it a rule of one role only: book lesson teach ${l.name} --role <role>`]);
+      return print(io, [`${l.name}: ${l.status}`, ...promptsWith(root, l).map((p) => `${p} still holds its rule; delete the line there to drop it`)]);
     },
   },
 };

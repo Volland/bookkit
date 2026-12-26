@@ -1,7 +1,9 @@
 // The Leanpub kit: facts filled in by code, selling texts from an agent or the author, and the
 // checks that keep both honest.
 import { readFileSync } from 'node:fs';
-import { parseNote, wordCount } from '../markdown.js';
+import { parseNote } from '../markdown.js';
+import { LAST_STAGE } from '../flows/index.js';
+import { formatIn } from '../formats/index.js';
 import { runStage, requireAgent } from '../agents/runner.js';
 import { requireConfig, type Config } from '../config.js';
 import { BookError, type Io } from '../io.js';
@@ -78,7 +80,7 @@ const SKELETON: Record<Name, string> = {
 function launchTexts(root: string, config: Config): Record<string, string> {
   const last = lastRelease(root, 'leanpub');
   const before = new Map(last?.chapters.map((c) => [c.path, c.stage]) ?? []);
-  const fresh = chaptersOf(root).filter((f) => f.stage === 'final' && before.get(f.path) !== 'final');
+  const fresh = chaptersOf(root).filter((f) => f.stage === LAST_STAGE && before.get(f.path) !== LAST_STAGE);
   const list = fresh.length ? fresh.map((f) => `- ${headingOf(f)}`).join('\n') : '- no chapter became final since the last release';
   const done = progress(root);
   const since = last ? ` since the release of ${last.date.slice(0, 10)}` : '';
@@ -91,7 +93,7 @@ function launchTexts(root: string, config: Config): Record<string, string> {
 function factTexts(root: string, io: Io, config: Config): Record<string, string> {
   const profile = loadProfile(io, config.author);
   const audience = config.audiences[0] ? findAudience(root, config.audiences[0]) : null;
-  const finals = chaptersOf(root).filter((f) => f.stage === 'final');
+  const finals = chaptersOf(root).filter((f) => f.stage === LAST_STAGE);
   const sample = (finals.length ? finals : chaptersOf(root)).slice(0, 2);
   return {
     toc: `# Table of contents\n\n${toc(root)}\n`,
@@ -110,7 +112,7 @@ const INVENTED: [RegExp, string][] = [
 /** A selling point names a chapter with text, or a claim or example of the book. */
 function backed(root: string, target: string): boolean {
   const path = target.replace(/#.*$/, '').replace(/\.md$/, '');
-  if (chaptersOf(root).some((f) => (f.id === path || `manuscript/${f.id}` === path) && wordCount(f.text.replace(/^#.*$/gm, '')) > 0)) return true;
+  if (chaptersOf(root).some((f) => (f.id === path || `manuscript/${f.id}` === path) && formatIn(root).words(f.text.replace(/^#.*$/gm, '')) > 0)) return true;
   const notes = walk(root, 'notes', '.md').filter((f) => f === `${path}.md` || f.endsWith(`/${path}.md`));
   return notes.some((f) => ['Claim', 'Example'].includes(String(parseNote(read(root, f)).data.type)));
 }

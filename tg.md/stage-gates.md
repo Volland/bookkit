@@ -8,12 +8,12 @@ How chapters and the book move: separate conditions per gate, reviews tied to a 
 
 ## A gate is a list of conditions
 
-Each gate is a list of separate conditions read from files and the graph. A later release adds one and never replaces the list.
+Each gate is a list of separate conditions, named by the book type and the publisher and read from files and the graph. A later release adds one and never replaces the list.
 
 - motivated_by:: [[decisions#Two tracks with recorded overrides]]
 - motivated_by:: [[decisions#Gates follow the role of a file]]
 
-[[src/gates.ts#addCondition]]. Book gates are in [[src/stages.ts#advanceBook]].
+[[src/gates.ts#CONDITIONS]]. Book gates are in [[src/stages.ts#advanceBook]]. Which conditions a stage has is in [[book-flows#Definitions are plain objects]].
 
 ## Stage on the note, history in a file
 

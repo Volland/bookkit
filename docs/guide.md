@@ -1,6 +1,6 @@
 # Setup guide
 
-From nothing to a book that builds. Then see [workflows](workflows.md) for the daily work and [how it works](how-it-works.md) for the ideas behind it.
+From nothing to a book that builds. In a hurry and selling on Leanpub? See [a Leanpub book in a minute](leanpub.md). Then see [workflows](workflows.md) for the daily work and [how it works](how-it-works.md) for the ideas behind it.
 
 ## 1. Install the programs
 
@@ -52,7 +52,7 @@ For scripts, pass the answers as options:
 book new my-book --title "My Book" --profile me --yes
 ```
 
-`--full` asks every question up front.
+`--full` asks every question up front. `--type technical --publisher self` names the kind of book and who publishes it; these are the defaults and the only ones so far.
 
 ### Questions that come later
 
@@ -81,6 +81,7 @@ my-book/
   figures/           one Excalidraw source per figure
   cover/             concepts, art and finished covers
   reviews/           findings, one note per review
+  prompts/           your own rules for agent roles, if you add any
   leanpub/  kdp/     what goes to each shop
   dist/              built files
   .book/             history, snapshots and agent runs
@@ -95,6 +96,7 @@ book check                         # every problem, with file and line
 book build all                     # paperback, screen PDF, EPUB, Leanpub copy
 book status                        # where each chapter is
 book next                          # what each chapter needs, and who acts
+book flow                          # every stage of the book and what its gate needs
 ```
 
 You write Markua, the Leanpub flavor of Markdown.
@@ -111,6 +113,7 @@ You write Markua, the Leanpub flavor of Markdown.
 | `program: ... is not installed` | install it, or change the choice that needs it with `book setup` |
 | `no promise` | fill in `promise` in the chapter's front matter |
 | a command waits for a person | run it yourself in a terminal; approvals are never accepted from a script |
+| `role-edited` or a role file saved in `prompts/edited/` | move your change to `prompts/<role>.md`; see [your own rules](workflows.md#your-own-rules-for-a-role) |
 | a command refuses to write stages or files | the book records another BookKit version; run `book upgrade` |
 
 Exit codes: `0` done, `1` found a problem, `2` could not run, `3` waits for a person.

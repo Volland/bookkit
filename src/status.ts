@@ -1,7 +1,9 @@
 // `book status` and `book trace`: where the book stands and what is behind a chapter.
 import { requireConfig } from './config.js';
 import type { Io } from './io.js';
-import { parseNote, wordCount } from './markdown.js';
+import { parseNote } from './markdown.js';
+import { flowOf, shopsOf } from './flows/index.js';
+import { formatOf } from './formats/index.js';
 import { BOOK_NOTE, bookFiles, isPart, read, requireFile } from './project.js';
 import { reviewsOf, unsettled } from './reviews.js';
 import { queries } from './book.js';
@@ -35,15 +37,16 @@ export function status(root: string, io: Io): string[] {
     const open = reviewsOf(root, f.path).reduce((n, r) => n + unsettled(r, f.path).length, 0);
     const list = Array.isArray(f.data.overrides) ? f.data.overrides.length : 0;
     const target = isPart(f) ? '-' : String(f.data.target_words ?? (f.role === 'chapter' ? config.gates.min_words : '-'));
-    rows.push([f.id, f.stage || (isPart(f) ? 'part' : '-'), String(wordCount(f.text)), target, gate(f.data), open ? String(open) : '-', list ? String(list) : '-']);
+    rows.push([f.id, f.stage || (isPart(f) ? 'part' : '-'), String(formatOf(config).words(f.text)), target, gate(f.data), open ? String(open) : '-', list ? String(list) : '-']);
   }
   out.push(...table(rows));
 
   const pending = pendingOverrides(root);
-  if (pending.length) out.push('', 'Overrides to confirm before production:', ...pending.map((e) => `  ${e.id} ${e.target} to ${String(e.stage)}: ${String(e.reason)}`));
+  if (pending.length) out.push('', `Overrides to confirm before ${flowOf(config).publisher.overridesBefore}:`, ...pending.map((e) => `  ${e.id} ${e.target} to ${String(e.stage)}: ${String(e.reason)}`));
 
-  out.push('', 'Shops:');
-  for (const s of shopStates(root, config.shops)) {
+  const shops = shopStates(root, shopsOf(config));
+  if (shops.length) out.push('', 'Shops:');
+  for (const s of shops) {
     out.push(
       s.release
         ? `  ${s.shop}: released ${s.release.date.slice(0, 10)}, edition ${s.release.edition}; ${s.changed ? 'the text changed since' : 'no change since'}`
@@ -51,7 +54,7 @@ export function status(root: string, io: Io): string[] {
     );
   }
 
-  const layout = overrides(root);
+  const layout = flowOf(config).publisher.commands.includes('layout') ? overrides(root) : [];
   if (layout.length) out.push('', 'Layout overrides:', ...layout.map((f) => `  ${f}`));
 
   // @tg: implements:: [[openspec:book-setup#Reminder of open questions]]

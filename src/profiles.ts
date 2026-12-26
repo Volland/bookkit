@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { BookError, PKG_ROOT, type Io } from './io.js';
-import { noteTypes, parseEdges, parseNote } from './markdown.js';
-import { walk } from './project.js';
+import { noteTypes, parseEdges, parseNote, setFront } from './markdown.js';
+import { readIf, walk, write } from './project.js';
 import type { Config } from './config.js';
 
 /** Every limit a check knows, per 1,000 words unless the name says otherwise. */
@@ -103,8 +103,18 @@ export function loadAudiences(root: string, names: string[]): { audiences: Audie
     });
   }
   const primary = audiences.filter((a) => a.priority === 'primary');
-  if (primary.length !== 1) errors.push(`the book needs exactly one primary audience and names ${primary.length}`);
+  if (primary.length !== 1) errors.push(`the book needs exactly one primary audience and names ${primary.length}; set \`priority: primary\` in audiences/${names[0] ?? '<name>'}.md and \`secondary\` in the others`);
   return { audiences, errors };
+}
+
+/** The main reader of the setup is the first audience, and the notes have to say the same. */
+export function markMainReader(root: string, names: string[]): void {
+  names.forEach((name, i) => {
+    const path = `audiences/${name}.md`;
+    const text = readIf(root, path);
+    const priority = i === 0 ? 'primary' : 'secondary';
+    if (text !== null && (parseNote(text).data.priority ?? 'primary') !== priority) write(root, path, setFront(text, { priority }));
+  });
 }
 
 /** Ideas a chapter relies on that neither the reader knows nor this or an earlier chapter introduces. */
@@ -128,7 +138,7 @@ export interface Profile {
   data: Record<string, unknown>;
 }
 
-export function configDir(io: Io): string {
+export function configDir(io: Pick<Io, 'env'>): string {
   return io.env.BOOKKIT_CONFIG_DIR ?? join(io.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'bookkit');
 }
 

@@ -2,6 +2,16 @@
 
 A workflow says who does the technical, beta and editorial reviews. No workflow removes a review.
 
+It is one of three choices that make up the way of a book:
+
+| Choice | Decides | Today |
+|---|---|---|
+| Type | chapter stages, reviews and what each gate asks | `technical` |
+| Publisher | format, built files, how the book ends, shop questions | `self`: you sell on Leanpub and KDP |
+| Workflow | who does each review | the four below |
+
+There is one type and one publisher so far, so `book new` does not ask for them. `book flow` prints every stage and review of your book and what each gate needs.
+
 ## Choose one
 
 | Workflow | Technical | Beta | Editorial | Needs |
@@ -124,6 +134,32 @@ book review <review> --finish                       # the name `receive` printed
 
 When accepted findings of two chapters name the same rule, a lesson is proposed. `book lesson adopt <lesson>` adds it to the input of later agent runs.
 
+If only one role should judge by it, make it a rule of that role:
+
+```bash
+book lesson teach <lesson> --role copy    # adds the rule to prompts/copy.md
+```
+
+## Your own rules for a role
+
+Write plain Markdown. BookKit adds it to what the role is told, on the command line and in Claude Code.
+
+| File | Applies to |
+|---|---|
+| `prompts/technical.md` in the book | the technical reviewer of this book |
+| `prompts/all.md` in the book | every role of this book |
+| `~/.config/bookkit/prompts/self/copy.md` | the copy reviewer of all your books with the publisher `self` |
+
+```bash
+book prompt technical    # the whole text, and the file each part comes from
+book sync                # update the role files Claude Code reads
+```
+
+- Where two rules disagree, the later one wins: BookKit, your rules for all books, then the book's own. The fixed rules of a role, such as quoting exactly, always stay.
+- A new rule does not reopen finished reviews. `--again` repeats one with the new rule.
+- Do not edit `.claude/agents/`: those files are generated. If you did, your version is saved in `prompts/edited/`, and `book check` says where to put the change.
+- Rules for all your books are copied into the role files and run records of each book. Anyone you give the book folder to can read them.
+
 ## Wording
 
 ```bash
@@ -158,6 +194,8 @@ book cover import mine.png --for leanpub --ai-art none
 With `GEMINI_API_KEY` or `OPENAI_API_KEY` set, `cover art` can ask that service for the image. Only the prompt is sent, and the key is never written to the book.
 
 ## Sell
+
+For the first upload, see [a Leanpub book in a minute](leanpub.md).
 
 ```bash
 book advance --book                      # concept, early access, complete, production, published

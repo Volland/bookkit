@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { CAPABILITIES, offeredWorkflows, WORKFLOWS } from '../dist/setup/questions.js';
+import { flowOf, self } from '../dist/flows/index.js';
 import { main } from '../dist/cli.js';
 import { requireConfig } from '../dist/config.js';
 import { findAudience, listProfiles, loadProfile } from '../dist/profiles.js';
@@ -198,11 +199,13 @@ describe('without questions', () => {
 
 /** A workflow that exists only while a test runs. */
 async function withWorkflow(name: string, needs: string[], body: () => Promise<void>): Promise<void> {
-  WORKFLOWS[name] = { description: 'test', reviews: { technical: 'agent', beta: 'person', editorial: 'person' }, programs: [], needs };
+  WORKFLOWS[name] = { description: 'test', agents: 'all but the outside editor', programs: [], needs };
+  self.workflows.offered.push(name);
   try {
     await body();
   } finally {
     delete WORKFLOWS[name];
+    self.workflows.offered.pop();
   }
 }
 
@@ -212,9 +215,9 @@ describe('workflows', () => {
     const had = [...CAPABILITIES];
     CAPABILITIES.clear();
     try {
-      expect(offeredWorkflows()).toEqual(['manual']);
+      expect(offeredWorkflows(flowOf({}))).toEqual(['manual']);
       await withWorkflow('agent-test', ['agent-stages'], async () => {
-        expect(offeredWorkflows()).not.toContain('agent-test');
+        expect(offeredWorkflows(flowOf({}))).not.toContain('agent-test');
         const { io } = await wizard([...START, 'yes']);
         expect(io.asked.find((q) => q.startsWith('Workflow'))).not.toContain('agent-test');
       });
@@ -225,7 +228,7 @@ describe('workflows', () => {
 
   // @tg: verifies:: [[openspec:book-setup#Workflow choice#Gates stay]]
   it('keeps the beta review in every workflow', async () => {
-    for (const workflow of offeredWorkflows()) {
+    for (const workflow of offeredWorkflows(flowOf({}))) {
       const b = await newBook({ args: ['--workflow', workflow] });
       await toStage(b, CH, 'beta');
       const r = await b.run('advance', CH);

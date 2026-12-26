@@ -14,6 +14,7 @@ Kit, the cat above, is a friend of [Eddie](https://github.com/Volland/eddie-doc)
 
 ## Guides
 
+- [A Leanpub book in a minute](docs/leanpub.md): the shortest way to files you can upload.
 - [Setup guide](docs/guide.md): install, create a book, answer the questions, write the first chapter.
 - [Workflows](docs/workflows.md): manual, assisted and outside editor, figures, covers and selling.
 - [How it works](docs/how-it-works.md): the graph, gates, approvals, agents and outputs.
@@ -50,10 +51,10 @@ A chapter goes **idea → outline → draft → alpha → beta → editorial →
 |---|---|
 | Set up | `new`, `setup`, `upgrade`, `eject` |
 | Write | `add`, `sync`, `check`, `build`, `trace`, `style` |
-| Move on | `status`, `next`, `advance`, `approve`, `back`, `correct`, `confirm`, `history` |
+| Move on | `flow`, `status`, `next`, `advance`, `approve`, `back`, `correct`, `confirm`, `history` |
 | Review | `review`, `triage`, `apply`, `undo`, `improve`, `report`, `wording`, `lesson` |
 | Draft with help | `outline`, `draft`, `origin` |
-| Choose models | `agents` |
+| Choose models and rules | `agents`, `prompt` |
 | Outside editor | `send`, `receive`, `reply` |
 | Figures and covers | `figure`, `figures`, `cover` |
 | Sell | `leanpub`, `kdp`, `release`, `changes`, `edition` |
