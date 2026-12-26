@@ -8,7 +8,7 @@ The order of releases and the ideas that wait. The first four have OpenSpec chan
 
 ## Foundation release
 
-Creates, checks, tracks and builds a book, with gates, reviews by people, a setup wizard and a release record. Planned in `openspec/changes/bookkit-foundation`.
+Creates, checks, tracks and builds a book, with gates, reviews by people, a setup wizard and a release record. Shipped in 0.1.0 and archived in `openspec/changes/archive/`.
 
 It has two milestones: a book that builds, then gates, setup and releases. See [[decisions#Foundation ships first]].
 

@@ -1,0 +1,244 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { LineCounter, isMap, isScalar, parseDocument } from 'yaml';
+import { BookError } from './io.js';
+
+export const CONFIG_FILE = 'book.config.yaml';
+
+export type ReviewKind = 'technical' | 'beta' | 'editorial';
+export type Shop = 'leanpub' | 'kdp';
+
+export interface Config {
+  title: string;
+  subtitle: string;
+  author: string;
+  language: string;
+  promise: string;
+  layout: {
+    trim: string;
+    interior: 'bw' | 'color';
+    paper: 'white' | 'cream';
+    cover: string;
+    wrap: string;
+    margins: { inside: string; outside: string; top: string; bottom: string };
+  };
+  publication: {
+    edition: number;
+    series: string;
+    holder: string;
+    year: number;
+    isbn: { print: string; epub: string };
+    notes: string[];
+  };
+  styles: string[];
+  audiences: string[];
+  workflow: { name: string; reviews: Record<ReviewKind, 'person' | 'agent'> };
+  reviewers: Record<ReviewKind, string>;
+  shops: Shop[];
+  early_access: boolean;
+  gates: { min_words: number; early_access_chapters: number; code_columns: number };
+  versions: { typst: string; pandoc: string };
+  build: { running_title: string; toc_skip: string[]; syntaxes: string[]; labels: Record<string, string> };
+  answered: string[];
+  setup_version: string;
+  [extra: string]: unknown;
+}
+
+type Kind = 'string' | 'number' | 'boolean' | 'strings' | 'map';
+export interface Field {
+  kind: Kind;
+  def: unknown;
+  required?: boolean;
+  values?: readonly string[];
+}
+export type Shape = { [key: string]: Field | Shape };
+
+const str = (def = '', values?: readonly string[]): Field => ({ kind: 'string', def, values });
+const num = (def: number): Field => ({ kind: 'number', def });
+const map = (): Field => ({ kind: 'map', def: {} });
+const list = (def: string[] = [], values?: readonly string[]): Field => ({ kind: 'strings', def, values });
+
+/** The whole config with its defaults. Later releases add their keys here. */
+export const SHAPE: Shape = {
+  title: { kind: 'string', def: '', required: true },
+  subtitle: str(),
+  author: { kind: 'string', def: '', required: true },
+  language: str('en'),
+  promise: str(),
+  layout: {
+    trim: str('6x9in'),
+    interior: str('bw', ['bw', 'color']),
+    paper: str('white', ['white', 'cream']),
+    cover: str(),
+    wrap: str(),
+    margins: { inside: str(), outside: str('0.625in'), top: str('0.85in'), bottom: str('0.75in') },
+  },
+  publication: {
+    edition: num(1),
+    series: str(),
+    holder: str(),
+    year: num(0),
+    isbn: { print: str(), epub: str() },
+    notes: list(),
+  },
+  styles: list(['technical']),
+  audiences: list(['software-engineers']),
+  workflow: {
+    name: str('manual'),
+    reviews: {
+      technical: str('person', ['person', 'agent']),
+      beta: str('person', ['person', 'agent']),
+      editorial: str('person', ['person', 'agent']),
+    },
+  },
+  reviewers: { technical: str(), beta: str(), editorial: str() },
+  shops: list(['leanpub', 'kdp'], ['leanpub', 'kdp']),
+  early_access: { kind: 'boolean', def: true },
+  gates: { min_words: num(1500), early_access_chapters: num(3), code_columns: num(0) },
+  versions: { typst: str(), pandoc: str() },
+  build: { running_title: str(), toc_skip: list(), syntaxes: list(), labels: map() },
+  answered: list(),
+  setup_version: str('0.1.0'),
+};
+
+export const isField = (f: Field | Shape): f is Field => typeof (f as Field).kind === 'string';
+
+export function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = temp;
+    }
+  }
+  return row[b.length]!;
+}
+
+export interface ConfigError {
+  line: number;
+  message: string;
+}
+
+export interface Loaded {
+  config: Config;
+  errors: ConfigError[];
+}
+
+const kindOk = (kind: Kind, v: unknown): boolean =>
+  kind === 'strings'
+    ? Array.isArray(v) && v.every((x) => typeof x === 'string')
+    : kind === 'map'
+      ? typeof v === 'object' && !Array.isArray(v) && Object.values(v as object).every((x) => typeof x === 'string')
+      : typeof v === kind;
+
+// @tg: implements:: [[openspec:book-project#Book config]]
+// @tg: implements:: [[openspec:book-project#Config errors]]
+export function parseConfig(text: string): Loaded {
+  const counter = new LineCounter();
+  const doc = parseDocument(text, { lineCounter: counter });
+  const errors: ConfigError[] = [];
+  for (const e of doc.errors) errors.push({ line: counter.linePos(e.pos[0]).line, message: e.message.split('\n')[0]! });
+  const lineOf = (node: unknown): number => {
+    const range = (node as { range?: [number] } | null)?.range;
+    return range ? counter.linePos(range[0]).line : 1;
+  };
+
+  const walk = (shape: Shape, node: unknown, path: string): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    const seen = new Set<string>();
+    if (isMap(node)) {
+      for (const pair of node.items) {
+        const key = String(isScalar(pair.key) ? pair.key.value : pair.key);
+        const full = path ? `${path}.${key}` : key;
+        const field = shape[key];
+        seen.add(key);
+        if (!field) {
+          const near = Object.keys(shape).sort((a, b) => distance(key, a) - distance(key, b))[0]!;
+          const hint = distance(key, near) <= 3 ? `; did you mean \`${near}\`?` : '';
+          errors.push({ line: lineOf(pair.key), message: `unknown key \`${full}\`${hint}` });
+          continue;
+        }
+        const value = pair.value as { toJSON?: () => unknown } | null;
+        const raw = value?.toJSON ? value.toJSON() : value;
+        if (!isField(field)) {
+          if (raw !== null && !isMap(value)) errors.push({ line: lineOf(pair.key), message: `\`${full}\` must be a group of settings` });
+          out[key] = walk(field, value, full);
+          continue;
+        }
+        if (raw === null || raw === undefined) continue;
+        if (!kindOk(field.kind, raw)) {
+          const want = field.kind === 'strings' ? 'a list of words' : field.kind === 'map' ? 'a group of names' : `a ${field.kind}`;
+          errors.push({ line: lineOf(pair.key), message: `\`${full}\` must be ${want}` });
+          continue;
+        }
+        const values = field.kind === 'strings' ? (raw as string[]) : [raw];
+        const bad = field.values && values.find((v) => !field.values!.includes(String(v)));
+        if (bad !== undefined) {
+          errors.push({ line: lineOf(pair.key), message: `\`${full}\` cannot be \`${String(bad)}\`; use one of ${field.values!.join(', ')}` });
+          continue;
+        }
+        out[key] = raw;
+      }
+    }
+    for (const [key, field] of Object.entries(shape)) {
+      if (key in out) continue;
+      if (!isField(field)) out[key] = walk(field, undefined, path ? `${path}.${key}` : key);
+      else {
+        out[key] = structuredClone(field.def);
+        if (field.required && !seen.has(key)) errors.push({ line: 1, message: `missing required value \`${path ? `${path}.` : ''}${key}\`` });
+        else if (field.required) errors.push({ line: lineOf(doc.getIn([...(path ? path.split('.') : []), key], true)), message: `\`${key}\` is empty` });
+      }
+    }
+    return out;
+  };
+
+  const config = walk(SHAPE, doc.contents, '') as Config;
+  for (const key of ['title', 'author'] as const) {
+    if (config[key] === '' && !errors.some((e) => e.message.includes(key))) errors.push({ line: 1, message: `\`${key}\` is empty` });
+  }
+  return { config, errors };
+}
+
+export function loadConfig(root: string): Loaded {
+  const file = join(root, CONFIG_FILE);
+  if (!existsSync(file)) throw new BookError(`${CONFIG_FILE} is missing in ${root}`);
+  return parseConfig(readFileSync(file, 'utf8'));
+}
+
+/** The config, or an error that stops the command. */
+export function requireConfig(root: string): Config {
+  const { config, errors } = loadConfig(root);
+  if (errors.length) throw new BookError(errors.map((e) => `${CONFIG_FILE}:${e.line}: ${e.message}`).join('\n'), 1);
+  return config;
+}
+
+/** Change single values in place, keeping comments and every other value. Returns true when the file changed. */
+export function editConfig(root: string, changes: [string, unknown][]): boolean {
+  const file = join(root, CONFIG_FILE);
+  const before = readFileSync(file, 'utf8');
+  const current = parseConfig(before).config;
+  const doc = parseDocument(before);
+  let changed = false;
+  for (const [path, value] of changes) {
+    const keys = path.split('.');
+    if (JSON.stringify(getPath(current, path)) === JSON.stringify(value)) continue;
+    const node = doc.createNode(value) as { flow?: boolean };
+    if (Array.isArray(value)) node.flow = true;
+    const old = doc.getIn(keys, true) as { comment?: string } | undefined;
+    if (old?.comment) (node as { comment?: string }).comment = old.comment;
+    for (let i = 1; i < keys.length; i++) {
+      if (!doc.hasIn(keys.slice(0, i)) || doc.getIn(keys.slice(0, i)) === null) doc.setIn(keys.slice(0, i), doc.createNode({}));
+    }
+    doc.setIn(keys, node);
+    changed = true;
+  }
+  if (changed) writeFileSync(file, doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+  return changed;
+}
+
+export function getPath(obj: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], obj);
+}

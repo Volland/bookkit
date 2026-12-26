@@ -1,0 +1,200 @@
+# book-setup Specification
+
+## Purpose
+
+Guides the author through the choices of a new book and lets each book choose its own workflow.
+
+## Requirements
+
+### Requirement: Setup wizard
+
+`book new <folder>` in an interactive terminal SHALL ask only for the title, author profile, main reader, style guides, shops, early access, workflow and, optionally, the promise of the book in one sentence. It SHALL skip each question that an option already answers. Each question SHALL explain its choices in one line and, except the title, SHALL have a default. Files SHALL be written only after the author confirms the summary.
+
+#### Scenario: Answers become the config
+
+- **WHEN** the author answers every question and confirms the summary
+- **THEN** the config holds every answer and the new book passes `book check`
+
+#### Scenario: Stopped before the end
+
+- **WHEN** the author stops the wizard before confirming the summary
+- **THEN** no file or folder is created
+
+#### Scenario: Answer given as an option
+
+- **WHEN** `book new my-book --title "My Book"` runs in an interactive terminal
+- **THEN** the wizard does not ask for the title and shows it in the summary
+
+#### Scenario: Promise left empty
+
+- **WHEN** the author leaves the promise empty
+- **THEN** the book is created and the summary shows the promise as open
+
+### Requirement: Summary that can be changed
+
+The summary SHALL show every answer and every group of questions that is asked later, with the defaults of the group. The author SHALL be able to change any answer from the summary and to open any group there, without answering the other questions again. When a changed answer makes another one invalid, the wizard SHALL ask that one again.
+
+#### Scenario: One answer corrected
+
+- **WHEN** the author picks the workflow in the summary and changes it
+- **THEN** only the workflow is asked again and the summary shows the new answer
+
+#### Scenario: Going deeper
+
+- **WHEN** the author opens the layout group in the summary and selects cream paper
+- **THEN** the config holds cream paper and the layout group counts as answered
+
+#### Scenario: Answers that no longer fit
+
+- **WHEN** the author removes Leanpub in the summary and early access was selected
+- **THEN** the wizard says why early access is not possible and asks for it again
+
+### Requirement: Questions asked when they matter
+
+Every question outside the start SHALL belong to a named group with a moment at which it matters. This release SHALL have `reviewers`, the names of the people who review, due when the first chapter reaches alpha, and `layout`, the page size, interior and paper, due when a chapter is final or a print build exists. `book new --full` SHALL ask every group at the start.
+
+#### Scenario: Everything at the start
+
+- **WHEN** `book new my-book --full` runs in an interactive terminal
+- **THEN** every group is asked before the summary and none is open afterwards
+
+### Requirement: Reminder of open questions
+
+From its moment on `book status` SHALL name each unanswered group with its defaults and the command `book setup <group>`. No other command SHALL ask these questions or stop because of them. Until a group is answered its defaults SHALL apply, and keeping the defaults SHALL count as an answer.
+
+#### Scenario: Group becomes due
+
+- **WHEN** the first chapter reaches alpha and no reviewer is named
+- **THEN** `book status` names the group `reviewers` and the command `book setup reviewers`
+
+#### Scenario: Not due yet
+
+- **WHEN** every chapter is in idea, outline or draft
+- **THEN** `book status` does not ask for reviewers
+
+#### Scenario: Build goes on
+
+- **WHEN** `book build print` runs and the layout group is unanswered
+- **THEN** the build uses the default layout and asks nothing
+
+### Requirement: Profile and reader made on the way
+
+When no author profile exists, or the author wants another one, the wizard SHALL create it from the name, a short bio and links. When no audience fits, it SHALL create one from what the reader knows, does and wants. Only the name SHALL be required. Neither file SHALL be written before the summary is confirmed.
+
+#### Scenario: First book on a computer
+
+- **WHEN** `book new` runs and no profile exists
+- **THEN** the wizard asks for the name, bio and links, and after confirmation the profile is stored and the book uses it
+
+#### Scenario: Own reader
+
+- **WHEN** the author describes a new main reader
+- **THEN** the book has an audience note with that description and it is the primary audience
+
+### Requirement: Setup without questions
+
+Every wizard answer SHALL also be available as an option of `book new`. With `--yes`, or without an interactive terminal, the command SHALL ask nothing, SHALL need a title and an existing author profile, and SHALL use the default for every other missing answer. The default main reader SHALL be a sample audience of the tool, and `book check` SHALL warn until the author changes or confirms it. A value that is not a valid choice SHALL be an error that lists the valid ones.
+
+#### Scenario: Script creates a book
+
+- **WHEN** `book new my-book --title "My Book" --profile me --workflow manual` runs without a terminal
+- **THEN** the book is created without a question
+
+#### Scenario: Title or profile missing
+
+- **WHEN** `book new my-book --yes` runs without a title or a profile
+- **THEN** the command fails, names each missing option and creates nothing
+
+#### Scenario: Sample reader
+
+- **WHEN** a book is created with `--yes` and no audience is given
+- **THEN** it uses the sample audience, and `book check` warns and exits 0
+
+#### Scenario: Unknown workflow
+
+- **WHEN** `--workflow fast` is given
+- **THEN** the command fails, lists the workflows of the installed version and creates nothing
+
+### Requirement: Workflow choice
+
+A workflow SHALL be a named set of answers stored in the config: who does the technical, beta and editorial review. The author SHALL be able to start from a named workflow and change single answers. A workflow SHALL NOT remove a review, an approval or any other gate condition. The wizard SHALL offer only workflows that the installed version can run. `manual`, where people do every review, SHALL always be offered and SHALL be the default.
+
+#### Scenario: Workflow of a later release
+
+- **WHEN** the installed version has no agent stages and the wizard asks for the workflow
+- **THEN** no workflow with agents is offered
+
+#### Scenario: Gates stay
+
+- **WHEN** any workflow is chosen and a chapter has no beta review
+- **THEN** `book advance` to editorial fails
+
+### Requirement: Shops and early access
+
+The config SHALL name the shops the book is made for, one or more of Leanpub and KDP, and whether the book has an early access stage. Early access SHALL need Leanpub, because KDP sells complete books only. `book status` SHALL show only the chosen shops, and `book release` for another shop SHALL be refused with the command that adds it. A shop that already has a release SHALL NOT be removed, and early access SHALL NOT be switched off while the book is in that stage.
+
+#### Scenario: Early access without Leanpub
+
+- **WHEN** the config selects only KDP and early access
+- **THEN** `book check` fails and names both settings
+
+#### Scenario: Shop not chosen
+
+- **WHEN** a book is made for Leanpub only and `book release kdp` runs
+- **THEN** it is refused and names `book setup`
+
+#### Scenario: Shop with a release
+
+- **WHEN** a book was released on Leanpub and the author removes Leanpub in `book setup`
+- **THEN** the change is refused and the release is named
+
+#### Scenario: Early access in use
+
+- **WHEN** the book is in early-access and the author switches early access off
+- **THEN** the change is refused and the stage is named
+
+### Requirement: Change the setup later
+
+`book setup` SHALL open the summary of an existing book with its current answers, where any answer can be changed and any group opened, and `book setup <group>` SHALL open one group directly. It SHALL show what would change and SHALL write only confirmed changes. It SHALL keep comments and other values of the config, SHALL NOT change a manuscript file or a stage, and SHALL name each chapter whose next gate now asks for something else.
+
+#### Scenario: Nothing changed
+
+- **WHEN** the author keeps every answer
+- **THEN** no file changes
+
+#### Scenario: Comments kept
+
+- **WHEN** the author changes the shops in a config that has comments
+- **THEN** only the shops differ and every comment is still there
+
+### Requirement: Recorded workflow changes
+
+A change of the workflow or of early access SHALL need a person at an interactive terminal and SHALL be recorded in the history with the old and new values. `book check` SHALL report a workflow or early access setting in the config that differs from the last recorded one. A gate that already passed SHALL stay passed.
+
+#### Scenario: Edited by hand
+
+- **WHEN** someone edits the workflow in the config by hand
+- **THEN** `book check` fails and says to confirm it with `book setup`
+
+#### Scenario: Changed halfway
+
+- **WHEN** the workflow changes while a chapter is in beta
+- **THEN** the chapter stays in beta and its next gate uses the new workflow
+
+### Requirement: Programs named at setup
+
+The wizard SHALL list each outside program the installed version can use, with its purpose, whether the current choices need it, and whether it is installed. A missing program SHALL NOT stop the setup, and `book check` SHALL warn about one that the current choices need until it is installed. `book setup --programs` SHALL print the same list for an existing book without asking anything.
+
+#### Scenario: Validator missing
+
+- **WHEN** the EPUB validator is not installed and KDP is chosen
+- **THEN** the list says that production needs it and how to install it, the book is created and `book check` warns
+
+### Requirement: New questions reach existing books
+
+When an upgrade brings setup questions that a book has not answered, `book upgrade` SHALL name them and `book setup --new` SHALL ask only those. Until they are answered their defaults SHALL apply, and a default SHALL NOT change how the book worked before.
+
+#### Scenario: Upgrade of an older book
+
+- **WHEN** a book made with an earlier release is upgraded to one with agent workflows
+- **THEN** the upgrade names the new questions and the book keeps the `manual` workflow

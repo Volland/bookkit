@@ -1,0 +1,14 @@
+{
+  "docs": "tg.md",
+  "notes": [
+    "manuscript/**/*.md",
+    "notes/**/*.md",
+    "resources/**/*.md",
+    "papers/**/*.md",
+    "material/**/*.md",
+    "audiences/**/*.md",
+    "reviews/**/*.md"
+  ],
+  "schemaFolder": "Types",
+  "templatesFolder": "Templates"
+}

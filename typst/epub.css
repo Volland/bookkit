@@ -1,0 +1,35 @@
+/* Kindle / EPUB3 stylesheet. Kept conservative: Kindle ignores much of CSS. */
+@font-face { font-family: "JuliaMono"; src: url("../fonts/JuliaMono-Regular.ttf"); }
+@font-face { font-family: "JuliaMono"; font-weight: bold; src: url("../fonts/JuliaMono-Bold.ttf"); }
+@font-face { font-family: "JuliaMono"; font-style: italic; src: url("../fonts/JuliaMono-RegularItalic.ttf"); }
+body { line-height: 1.45; }
+h1 { font-size: 1.6em; margin-top: 2em; page-break-before: always; }
+h1.part { text-align: center; margin-top: 30%; font-size: 1.8em; }
+h2 { font-size: 1.25em; margin-top: 1.4em; }
+h3 { font-size: 1.05em; }
+code, pre { font-family: "JuliaMono", monospace; }
+pre { font-size: 0.72em; line-height: 1.3; white-space: pre-wrap;
+      background: #F6F6F6; border-left: 2px solid #AAAAAA;
+      padding: 0.5em 0.6em; margin: 0.9em 0; }
+p code { font-size: 0.9em; }
+figure { margin: 1em 0; text-align: center; }
+figure img { max-width: 100%; }
+figcaption { font-size: 0.85em; font-style: italic; }
+div.aside { margin: 1em 0; padding: 0.3em 0 0.3em 0.8em; border-left: 3px solid #6E6E6E; }
+div.aside.deeper { border-left-color: #1F5FA8; }
+div.aside.trap { border-left: 3px dashed #000000; }
+div.aside.exercise { border-left: 1px solid #000000; border-top: 1px solid #000000; }
+div.aside-label p { font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 0.2em 0; }
+table { border-collapse: collapse; margin: 1em 0; font-size: 0.9em; }
+th { border-bottom: 1px solid #000000; text-align: left; padding: 0.2em 0.5em; }
+td { padding: 0.2em 0.5em; }
+/* Q&A frames: stacked on e-readers (two columns do not survive reflow). */
+div.frame { margin: 0.9em 0; padding-bottom: 0.5em; border-bottom: 1px solid #E6E6E6; }
+div.frame div.q p { font-weight: bold; margin: 0 0 0.3em 0; }
+div.frame div.q p:first-child:before { content: "Q. "; color: #1F5FA8; }
+div.frame div.a { margin-left: 1.2em; }
+div.frame div.a p:first-child { margin-top: 0; }
+/* Blurbs */
+div.aside.law { border-left: none; border-top: 2px solid #1F5FA8; border-bottom: 2px solid #1F5FA8;
+                text-align: center; font-style: italic; padding: 0.6em 1em; margin: 1.4em 0; }
+div.aside.law div.aside-label p { color: #1F5FA8; font-style: normal; }

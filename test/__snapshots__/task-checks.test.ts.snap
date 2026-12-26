@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`status > looks like this for a new book 1`] = `
+"Test Book: concept (last gate -)
+
+file             stage  words  target  gate  open  overrides
+01-introduction  idea   1      5       -     -     -
+
+Shops:
+  leanpub: not released
+  kdp: not released
+
+Ideas no chapter introduces:
+  none
+
+Open review findings:
+  none
+
+Claims without support:
+  none"
+`;

@@ -6,3 +6,12 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions]] — design choices for the book tool, with what was rejected
 - [[roadmap]] — order of releases, the planned book factory and later ideas
 - [[constraints]] — platform and publisher rules the tool has to respect
+- [[writing-profiles]] — style guides, audiences and the author profile
+- [[book-project]] — the folder of a book, its config and reports
+- [[book-graph]] — the book as a typed graph and the cleaning of graph lines
+- [[code-listings]] — listings from real files and their runs
+- [[book-build]] — the outputs and the comparison with the reference book
+- [[stage-gates]] — gates, reviews, fingerprints and history
+- [[release-record]] — what each shop sells
+- [[engine-versioning]] — pinned versions, upgrade and eject
+- [[book-setup]] — the setup questions and the wizard

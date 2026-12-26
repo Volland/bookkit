@@ -10,6 +10,7 @@ Rules set by platforms, publishers and tools that the design has to respect.
 The KDP paperback spine is computed from the final page count, so a layout change in a published book also breaks its cover.
 
 - constrains:: [[decisions#Engine in the tool, version pinned per book]] {strength: must}
+- constrains:: [[openspec:engine-versioning#Explicit upgrade]] {strength: must}
 
 ## AI-generated images are declared to KDP
 
@@ -38,5 +39,19 @@ Read on 2026-12-26. The price band and rates change, so the tool keeps them in d
 Manning's author guides and AI-report prompt belong to the publisher. The tool ships only rules rewritten in our own words.
 
 - constrains:: [[decisions#Personal first, publishable later]] {strength: must}
+- constrains:: [[openspec:writing-profiles#Own words only]] {strength: must}
 
 This includes the publisher's banned words in the author's earlier script, which stay in a private style file.
+
+## KDP sets the interior of a paperback
+
+Amazon fixes the trim sizes, the minimum gutter for each page count and the margins, and needs fonts embedded and an even page count.
+
+- constrains:: [[openspec:book-build#Print interior for KDP]] {strength: must}
+
+## Leanpub reads Markua and Book.txt
+
+Leanpub builds from `manuscript/Book.txt` in its Markua dialect and would show lines it does not know as text.
+
+- constrains:: [[openspec:book-build#Markua dialect]] {strength: must}
+- constrains:: [[openspec:book-graph#Graph lines never reach readers]] {strength: must}

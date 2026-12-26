@@ -1,0 +1,51 @@
+{
+  "name": "bookkit",
+  "version": "0.1.0",
+  "description": "Create, check, track and build a technical book kept as a typed graph of Markdown notes.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Volodymyr Pavlyshyn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Volland/bookkit.git"
+  },
+  "bin": {
+    "book": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "template",
+    "typst",
+    "styles",
+    "audiences",
+    "skills",
+    "agents",
+    "data",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src test",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "vendor": "node scripts/vendor-ontologies.mjs",
+    "compare": "node scripts/compare-reference.mjs",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@typedgraph/cli": "~0.45.0",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^3.0.0"
+  }
+}

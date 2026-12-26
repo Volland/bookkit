@@ -216,3 +216,7 @@ The foundation has two milestones: a book that builds, then gates and a release 
 The pilot for the full workflow is a new Clarity Series book on engineers becoming product managers of their agents.
 
 Rejected: starting with editing or with publishing, since neither could be tested on a book that builds.
+
+## A private copy of the ontology in the prototype
+
+The earlier prototype carried its own `book-types.md` beside the gallery types. It was dropped, because a second copy drifts.

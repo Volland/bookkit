@@ -1,0 +1,137 @@
+{
+  "tag": "0.45.0",
+  "files": {
+    "Types/core-types.md": {
+      "source": "ontologies/core/Types/core-types.md",
+      "sha256": "7081d47f2e8b5ed241d74dcb845ca4a9978e377aa4e3746cc9dd2e531ff463fe"
+    },
+    "Templates/Chapter.adoc": {
+      "source": "ontologies/manuscript/Templates/Chapter.adoc",
+      "sha256": "d81fb294a3678552b2d6983286765e84d5bcafde4985b8c74aac65657c2a9f35"
+    },
+    "Templates/Idea.md": {
+      "source": "ontologies/manuscript/Templates/Idea.md",
+      "sha256": "3280856a11e199d0a58fd54d18802a15e1110f0bf3e0f5ca047e357b24c65350"
+    },
+    "Templates/Manuscript.adoc": {
+      "source": "ontologies/manuscript/Templates/Manuscript.adoc",
+      "sha256": "09f0d591f969eb145a8a4417643eb7e0d73f854ef214e884877a3747bee2f98a"
+    },
+    "Templates/Outline.md": {
+      "source": "ontologies/manuscript/Templates/Outline.md",
+      "sha256": "ab75ff0323200d00b2dd2e2496c920db0e0ad89d30454dd11a490f0e62d58c7b"
+    },
+    "Templates/Part.adoc": {
+      "source": "ontologies/manuscript/Templates/Part.adoc",
+      "sha256": "438e96bc7d58afffa7439538ba19182dbf9ad0af9a15769deb3e95a86cd89e48"
+    },
+    "Templates/Research Note.md": {
+      "source": "ontologies/manuscript/Templates/Research Note.md",
+      "sha256": "e55bb24e20cc15f6274ccac314e2795414979c21354a8f6b7d2b3131451e716f"
+    },
+    "Templates/Review.md": {
+      "source": "ontologies/manuscript/Templates/Review.md",
+      "sha256": "abc8a71e517019436e0740a745168d34fb8a59aed5897ddc3058f7cd0c0dcd8c"
+    },
+    "Templates/Reviewer.md": {
+      "source": "ontologies/manuscript/Templates/Reviewer.md",
+      "sha256": "f53fbc47940a989554ee7a2fb5d9c28b8d2a2e0cca111aed64c43468d84eea7e"
+    },
+    "Templates/Source.md": {
+      "source": "ontologies/manuscript/Templates/Source.md",
+      "sha256": "39116e913e75119b47bd9bb0fc4efcee699e4b9980c0bc99d65941cedb5b55fe"
+    },
+    "Templates/markdown/Chapter.md": {
+      "source": "ontologies/manuscript/Templates/markdown/Chapter.md",
+      "sha256": "1071b3caa713e79f322be59f3d026bf8e43bdb01dcff1c9498524882a1142d4f"
+    },
+    "Templates/markdown/Manuscript.md": {
+      "source": "ontologies/manuscript/Templates/markdown/Manuscript.md",
+      "sha256": "d5ca103340f829701ee3eb5de89045cff634d275b57d358aa91e102f382057aa"
+    },
+    "Templates/markdown/Part.md": {
+      "source": "ontologies/manuscript/Templates/markdown/Part.md",
+      "sha256": "ab12a80fedf1014088ad072439df1b4f2857d71ae105d6280663490d82ca0267"
+    },
+    "Types/Manuscript.md": {
+      "source": "ontologies/manuscript/Types/Manuscript.md",
+      "sha256": "e1d07bfa14413a6aa7bf4c21730b04ef18421b68fefe0563d2d782cd4f4462aa"
+    },
+    "Templates/Fleeting Note.md": {
+      "source": "ontologies/zettelkasten/Templates/Fleeting Note.md",
+      "sha256": "4ac98900be218cc39b714879944ff9f945c27d418fce9605355c1119fb9a4101"
+    },
+    "Templates/Highlight.md": {
+      "source": "ontologies/zettelkasten/Templates/Highlight.md",
+      "sha256": "842bedd5cb13d122cec673c5df2026ae771ec74e4fdfc8e0b65850090ed7fad3"
+    },
+    "Templates/Literature Note.md": {
+      "source": "ontologies/zettelkasten/Templates/Literature Note.md",
+      "sha256": "e3012a36be7c4be037c22b793db622f752c38d89ff1e313ad582fcbc51e4d3b5"
+    },
+    "Templates/Permanent Note.md": {
+      "source": "ontologies/zettelkasten/Templates/Permanent Note.md",
+      "sha256": "cc7063f79a7e253025d4f088eb66f2cf23eb5c5ab255dd85a2e7a10b19630c37"
+    },
+    "Templates/Project Note.md": {
+      "source": "ontologies/zettelkasten/Templates/Project Note.md",
+      "sha256": "04a4807f2b1386430daaddfcf2bcc90725c253a5a9ddb0196e0290145ffd1877"
+    },
+    "Templates/Structure Note.md": {
+      "source": "ontologies/zettelkasten/Templates/Structure Note.md",
+      "sha256": "9aa64b38c0bd40a787a0b8705d650ad1e696f0ba26901585be9f4cf404ecff3f"
+    },
+    "Types/Zettelkasten.md": {
+      "source": "ontologies/zettelkasten/Types/Zettelkasten.md",
+      "sha256": "a8b3d3693fe952b5b653f5ca312f2b27bee1d37980e8c7553604ac4dbc460f19"
+    },
+    "Templates/Agent Reviewer.md": {
+      "source": "ontologies/techbook/Templates/Agent Reviewer.md",
+      "sha256": "5ec13641852698358b51b25e20ee37d66833aface92e695253a2ba8bae9965f9"
+    },
+    "Templates/Audience.md": {
+      "source": "ontologies/techbook/Templates/Audience.md",
+      "sha256": "1b94427c8ecfea8b25d27a2d7a2532b21c642726a5217fc21c8c72329df3a2a6"
+    },
+    "Templates/Book Chapter.md": {
+      "source": "ontologies/techbook/Templates/Book Chapter.md",
+      "sha256": "e5ff63e9c1a39161b8c6cd9513773acb1925d06511612be2352f7ed46cecb26d"
+    },
+    "Templates/Book Manuscript.md": {
+      "source": "ontologies/techbook/Templates/Book Manuscript.md",
+      "sha256": "ecd62052e4a7a8fc06780662b48389606c4beb30a29e6cd0c9dff248c26c2486"
+    },
+    "Templates/Book Review.md": {
+      "source": "ontologies/techbook/Templates/Book Review.md",
+      "sha256": "c38e0190a2f8865d35d4a91f0f28c41bc22c6d744f2296460620164ee0690fec"
+    },
+    "Templates/Claim.md": {
+      "source": "ontologies/techbook/Templates/Claim.md",
+      "sha256": "57e19181b8543af8a2e129e1866808ef61e21aec5c9e5fad0671fa5da7c9c7d7"
+    },
+    "Templates/Example.md": {
+      "source": "ontologies/techbook/Templates/Example.md",
+      "sha256": "ff458ad432f16c833659a26868f93c21deb7cc9370e897eed8ccb5af3f648bda"
+    },
+    "Templates/Exercise.md": {
+      "source": "ontologies/techbook/Templates/Exercise.md",
+      "sha256": "b430a9affbf50a7ff03d8c5418d56a14c0937a509dfe320d65978b6a17f376f3"
+    },
+    "Templates/Figure.md": {
+      "source": "ontologies/techbook/Templates/Figure.md",
+      "sha256": "8cec38c46b1c369c31a1553f462ac9552c15bf8ef160e094ffc1f6b21fb961c8"
+    },
+    "Templates/Lesson.md": {
+      "source": "ontologies/techbook/Templates/Lesson.md",
+      "sha256": "392f744dab143d0bfbbdd99afde28f5eb4b93bcbd2011cb4ef05eb776474cf92"
+    },
+    "Templates/Listing.md": {
+      "source": "ontologies/techbook/Templates/Listing.md",
+      "sha256": "864e4af69dd2b5c281813eb6a60c588ec8ae09423fd11a234a51ab0e6ad603c0"
+    },
+    "Types/book-types.md": {
+      "source": "ontologies/techbook/Types/book-types.md",
+      "sha256": "9b81b14eb1d4de78438e3c6a4b5c569e0a13b7ffc219bb7554b7954d18a1f465"
+    }
+  }
+}
