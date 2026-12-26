@@ -1,5 +1,5 @@
 {
-  "name": "@vpavlyshyn/bookkit",
+  "name": "@bookkit/cli",
   "publishConfig": { "access": "public" },
   "version": "0.1.0",
   "description": "Create, check, track and build a technical book kept as a typed graph of Markdown notes.",

@@ -4,12 +4,12 @@ import { releases } from '../dist/releases.js';
 import { chapter, hashes, newBook, ok, pdfText, sh, writeBody, type Book } from './helpers.js';
 
 const kdp = (b: Book) => join(b.dir, 'dist/test-book-kdp.pdf');
-const pin = (b: Book, v: string) => b.write('package.json', b.read('package.json').replace(/"@vpavlyshyn\/bookkit": "[^"]+"/, `"@vpavlyshyn/bookkit": "${v}"`));
+const pin = (b: Book, v: string) => b.write('package.json', b.read('package.json').replace(/"@bookkit\/cli": "[^"]+"/, `"@bookkit/cli": "${v}"`));
 
 /** An installed older version of the tool, which reports a page count of its own. */
 function oldTool(b: Book, pages: number): void {
   pin(b, '0.0.1');
-  b.write('node_modules/@vpavlyshyn/bookkit/dist/cli.js', `require('fs').mkdirSync('.book',{recursive:true});require('fs').writeFileSync('.book/builds.json',JSON.stringify({print:{pages:${pages}}}));\n`);
+  b.write('node_modules/@bookkit/cli/dist/cli.js', `require('fs').mkdirSync('.book',{recursive:true});require('fs').writeFileSync('.book/builds.json',JSON.stringify({print:{pages:${pages}}}));\n`);
 }
 
 describe('pinned version', () => {
@@ -19,7 +19,7 @@ describe('pinned version', () => {
     pin(b, '0.2.0');
     const r = await b.run('build', 'print');
     expect(r.code).toBe(1);
-    expect(r.out).toContain('npx @vpavlyshyn/bookkit@0.2.0');
+    expect(r.out).toContain('npx @bookkit/cli@0.2.0');
     expect(r.out).toContain('book upgrade');
     expect(b.has('dist')).toBe(false);
     expect((await b.run('check')).code).toBe(0);
@@ -60,7 +60,7 @@ describe('upgrade', () => {
     expect(r.out).toMatch(/pages: 348 before, \d+ after/);
     expect(r.out).toContain('spine width of the cover changes');
     expect(b.io.asked.at(-1)).toContain('cover depends on the page count');
-    expect(b.read('package.json')).toContain(`"@vpavlyshyn/bookkit": "${b.io.version}"`);
+    expect(b.read('package.json')).toContain(`"@bookkit/cli": "${b.io.version}"`);
     expect(b.has('dist')).toBe(false);
   });
 

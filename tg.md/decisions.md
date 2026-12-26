@@ -35,7 +35,7 @@ The tool is written in TypeScript in this repository. The earlier `bookkit` prot
 
 - motivated_by:: [[decisions#Engine in the tool, version pinned per book]]
 
-The package is `@vpavlyshyn/bookkit`, the command `book`: npm refused the plain name as too close to the existing `book-kit`. The Python scripts use only the standard library around Pandoc and Typst, so the result needs no Python. The original folder and existing books stay untouched. Rejected: porting bookkit to Python, and keeping two runtimes.
+The package is `@bookkit/cli` in the project's own npm organization, the command `book`: npm refused the plain name `bookkit` as too close to the existing `book-kit`. The Python scripts use only the standard library around Pandoc and Typst, so the result needs no Python. The original folder and existing books stay untouched. Rejected: porting bookkit to Python, and keeping two runtimes.
 
 ## Stages are skills, the tool owns state
 

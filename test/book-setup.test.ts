@@ -345,7 +345,7 @@ describe('programs and new questions', () => {
   it('names new questions at the upgrade and keeps the workflow', async () => {
     const b = await newBook();
     b.set({ setup_version: '0.0.1' });
-    b.write('package.json', b.read('package.json').replace(/"@vpavlyshyn\/bookkit": "[^"]+"/, '"@vpavlyshyn/bookkit": "0.0.1"'));
+    b.write('package.json', b.read('package.json').replace(/"@bookkit\/cli": "[^"]+"/, '"@bookkit/cli": "0.0.1"'));
     const r = await ok(b.yes('upgrade'));
     expect(r.out).toContain('new setup questions');
     expect(r.out).toContain('book setup --new');
