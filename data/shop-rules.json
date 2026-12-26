@@ -1,0 +1,48 @@
+{
+  "checked": "2026-12-26",
+  "kdp": {
+    "sources": {
+      "ebook": "https://kdp.amazon.com/en_US/help/topic/G200634560",
+      "delivery": "https://kdp.amazon.com/en_US/help/topic/G200634500",
+      "paperback": "https://kdp.amazon.com/en_US/help/topic/G201834330",
+      "printing": "https://kdp.amazon.com/en_US/help/topic/G201834340",
+      "files": "https://kdp.amazon.com/en_US/help/topic/G201857950",
+      "description": "https://kdp.amazon.com/en_US/help/topic/G201189630",
+      "keywords": "https://kdp.amazon.com/en_US/help/topic/G201298500",
+      "title": "https://kdp.amazon.com/en_US/help/topic/G201097560"
+    },
+    "kindle": {
+      "royalty_35": { "min_by_mb": [[0, 0.99], [3, 1.99], [10, 2.99]], "max": 200 },
+      "royalty_70": { "min": 2.99, "max": 12.99, "delivery_per_mb": 0.15, "below_print": 0.2 }
+    },
+    "paperback": {
+      "royalty_low": 0.5,
+      "royalty_high": 0.6,
+      "high_from": 9.99,
+      "max": 250,
+      "large_over_in": [6.12, 9],
+      "printing": {
+        "bw": { "flat_to": 108, "flat": [2.3, 2.84], "fixed": [1.0, 1.0], "per_page": [0.012, 0.017] },
+        "color": { "flat_to": 40, "flat": [3.6, 4.2], "fixed": [1.0, 1.0], "per_page": [0.065, 0.08] }
+      }
+    },
+    "pages": { "min": 24, "max": 828 },
+    "image_dpi": 300,
+    "file_mb": 650,
+    "outside_margin_in": 0.25,
+    "description_chars": 4000,
+    "keywords": 7,
+    "categories": 3,
+    "title_chars": 199
+  },
+  "leanpub": {
+    "sources": {
+      "royalty": "https://leanpub.com/authors",
+      "price": "https://leanpub.com/help/leanpub-product-pricing-flexibility-to-enhance-your-book-marketing-opportunities/"
+    },
+    "royalty": 0.8,
+    "fee_below": 7.99,
+    "fee": 0.5,
+    "min_price": 0.99
+  }
+}

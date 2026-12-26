@@ -30,6 +30,10 @@ import { concepts } from './cover/concepts.js';
 import { makeArt } from './cover/art.js';
 import { buildCovers, importCover, neededCoverProblems, sheet, type Built } from './cover/cover.js';
 import { disclosure } from './disclosure.js';
+import { leanpubKit } from './publish/leanpub.js';
+import { kdpPackage, UPLOAD } from './publish/kdp.js';
+import { changes } from './publish/changes.js';
+import { newEdition } from './publish/edition.js';
 
 const str = (v: string | boolean | undefined): string | undefined => (typeof v === 'string' ? v : undefined);
 const need = (v: string | undefined, usage: string): string => {
@@ -142,7 +146,7 @@ export const EDITING_COMMANDS: Record<string, Command> = {
     },
   },
   cover: {
-    usage: 'cover concepts | art <concept> [--service gemini|openai|prompts] | build <concept> [--art file] | import <file> --for wrap|kindle|leanpub [--ai-art service] | check | sheet',
+    usage: 'cover concepts | art <concept> [--service gemini|openai|prompts] | build <concept> [--art file] | import <file> --for wrap|kindle|leanpub [--ai-art service|none] | check | sheet',
     help: 'concepts, art, text and checks of the covers',
     values: ['service', 'art', 'for', 'ai-art'],
     pinned: true,
@@ -169,6 +173,51 @@ export const EDITING_COMMANDS: Record<string, Command> = {
         }
         throw new BookError(`usage: book ${this.usage}`);
       });
+    },
+  },
+  leanpub: {
+    usage: 'leanpub [--facts] [--check]',
+    help: 'the book page, price plan and launch texts for Leanpub',
+    switches: ['facts', 'check'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      const kit = leanpubKit(root, io, { facts: a.flags.facts === true, check: a.flags.check === true });
+      return print(io, [
+        ...(kit.written.length ? [`wrote ${kit.written.join(', ')}`] : []),
+        ...kit.proposals.map((p) => `you edited the text, so the new version is beside it: ${p}`),
+        ...kit.warnings.map((w) => `· ${w}`),
+        ...(kit.problems.length ? kit.problems.map((p) => `! ${p}`) : ['the kit passes its checks']),
+      ], kit.problems.length ? EXIT.problem : EXIT.ok);
+    },
+  },
+  kdp: {
+    usage: 'kdp',
+    help: 'collect the upload folder for KDP, check the limits and write the upload sheet',
+    pinned: true,
+    lock: false,
+    run(_a, io, root) {
+      const made = kdpPackage(root, io);
+      return print(io, [`wrote ${made.files.length} files to ${UPLOAD}/`, ...made.notes.map((n) => `· ${n}`), ...(made.problems.length ? made.problems.map((p) => `! ${p}`) : ['every check passes'])], made.problems.length ? EXIT.problem : EXIT.ok);
+    },
+  },
+  changes: {
+    usage: 'changes --since leanpub|kdp|<number>|<date>',
+    help: 'chapters that changed since a release, and whether the cover still fits',
+    values: ['since'],
+    pinned: true,
+    run: (a, io, root) => print(io, changes(root, io, need(str(a.flags.since), 'changes --since <release>'))),
+  },
+  edition: {
+    usage: 'edition new --chapters <chapter>,<chapter>',
+    help: 'start the next edition of a published book (author only)',
+    values: ['chapters'],
+    pinned: true,
+    lock: false,
+    async run(a, io, root) {
+      if (a.positional[0] !== 'new') throw new BookError(`usage: book ${this.usage}`);
+      const r = await newEdition(root, io, [...(list(a.flags.chapters) ?? []), ...a.positional.slice(1)]);
+      return print(io, [`edition ${r.edition}: ${r.chapters.join(', ')} back in draft, the book in concept. The shops still sell the last release.`]);
     },
   },
   triage: {

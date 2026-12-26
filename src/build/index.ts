@@ -394,6 +394,8 @@ export interface BuildRecord {
   pandoc: string | null;
   pages?: number;
   sources: string;
+  title?: string;
+  subtitle?: string;
 }
 
 export const buildRecords = (root: string): Partial<Record<Target, BuildRecord>> =>
@@ -421,6 +423,8 @@ export function build(root: string, io: Io, which: Target[]): Result[] {
       typst: io.programs.version('typst'),
       pandoc: io.programs.version('pandoc'),
       pages: r.pages,
+      title: config.title,
+      subtitle: config.subtitle,
       sources: sourceFingerprint(root),
     };
   }

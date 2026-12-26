@@ -155,7 +155,7 @@ export function importCover(root: string, io: Io, from: string, format: Format, 
   const problems = fileProblems(root, config, format, file, pages);
   saveRecord(root, format, {
     file, sha: fileSha(root, file)!, made: 'imported', date: today(io),
-    ...(aiService ? { ai: { service: aiService, model: 'not recorded', prompt: '', date: today(io) } } : {}),
+    ...(aiService === 'none' ? { noAi: true } : aiService ? { ai: { service: aiService, model: 'not recorded', prompt: '', date: today(io) } } : {}),
     ...(format === 'wrap' ? { pages, paper: config.layout.paper, interior: config.layout.interior } : {}), problems,
   });
   return { format, file, problems };

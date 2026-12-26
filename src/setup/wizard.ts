@@ -14,6 +14,7 @@ import { context } from '../stages.js';
 import { stagesOf, unmet, type Stage } from '../gates.js';
 import { answersOf, GROUPS, groupSummary, questionsOf, QUESTIONS, reviewsFor, workflowChanged, WORKFLOWS, writesFor, type Answers, type Question } from './questions.js';
 import { configText } from './configfile.js';
+import { EXCLUSIVITY } from '../publish/exclusivity.js';
 
 interface Made {
   profile?: { id: string; name: string; bio: string; links: string[] };
@@ -117,8 +118,24 @@ async function askEarlyAccess(io: Io, answers: Answers, made: Made): Promise<voi
   }
 }
 
+const selectOnLeanpub = (a: Answers): boolean => {
+  const shops = (a.shops as string[] | undefined) ?? ['leanpub', 'kdp'];
+  return a.kdp_select === true && shops.includes('leanpub') && shops.includes('kdp') && ((a.editions as string[] | undefined) ?? ['kindle']).includes('kindle');
+};
+
+// @tg: implements:: [[openspec:book-setup#Shop choices]]
+async function askExclusivity(io: Io, answers: Answers): Promise<void> {
+  while (selectOnLeanpub(answers)) {
+    io.out(`${EXCLUSIVITY}.`);
+    const keep = (await io.ask('Keep KDP Select or Leanpub? [select, leanpub] ')).trim().toLowerCase();
+    if (keep === 'leanpub') answers.kdp_select = false;
+    if (keep === 'select') Object.assign(answers, { shops: ['kdp'], early_access: false });
+  }
+}
+
 async function askGroup(io: Io, group: string, answers: Answers, made: Made): Promise<void> {
   for (const q of questionsOf(group)) if (q.applies?.(answers) ?? true) answers[q.key] = await ask(io, q, answers, made);
+  if (group === 'kdp') await askExclusivity(io, answers);
 }
 
 function listPrograms(io: Io, config: Config): void {
@@ -153,6 +170,7 @@ async function summary(io: Io, answers: Answers, opened: Set<string>, made: Made
       // A newly chosen workflow takes its own answers again.
       if (q.key === 'workflow') for (const k of ['technical', 'beta', 'editorial']) delete answers[`${k}_review`];
       await askEarlyAccess(io, answers, made);
+      await askExclusivity(io, answers);
     } else if (questionsOf(raw).length && GROUPS.some((g) => g.name === raw)) {
       await askGroup(io, raw, answers, made);
       opened.add(raw);
@@ -211,7 +229,7 @@ export async function newBook(io: Io, o: NewOptions): Promise<string> {
     const missing = ['title', 'profile'].filter((k) => !answers[k]).map((k) => `--${k}`);
     if (missing.length) throw new BookError(`without questions the command needs ${missing.join(' and ')}; nothing was created`);
     for (const q of questionsOf('start')) if (answers[q.key] === undefined) answers[q.key] = q.def?.(answers);
-    const problem = earlyAccessProblem(answers);
+    const problem = earlyAccessProblem(answers) ?? (selectOnLeanpub(answers) ? `${EXCLUSIVITY}; give up one of the two` : null);
     if (problem) throw new BookError(problem);
   } else {
     for (const q of questionsOf('start')) {

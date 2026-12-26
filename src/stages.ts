@@ -1,5 +1,6 @@
 // Moving chapters and the book from idea to publication, one checked and recorded step at a time.
 import { neededCoverProblems } from './cover/cover.js';
+import { permissionProblems } from './publish/permissions.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireConfig, type Config, type ReviewKind } from './config.js';
@@ -225,12 +226,12 @@ export function formatsFor(config: Config): Need[] {
   return out;
 }
 
-export let editionFormats: (config: Config) => Need[] = () => [
-  { target: 'print', cover: 'wrap' },
-  { target: 'epub', cover: 'kindle' },
-];
-export function setEditionFormats(f: (config: Config) => Need[]): void {
-  editionFormats = f;
+// @tg: implements:: [[openspec:stage-gates#Gates follow the editions]]
+function editionFormats(config: Config): Need[] {
+  const out: Need[] = [];
+  if (config.kdp.editions.includes('paperback')) out.push({ target: 'print', cover: 'wrap' });
+  if (config.kdp.editions.includes('kindle')) out.push({ target: 'epub', cover: 'kindle' });
+  return out;
 }
 
 export interface BookCondition {
@@ -271,6 +272,9 @@ const validFiles: BookCondition = {
   },
 };
 
+// @tg: implements:: [[openspec:stage-gates#Permissions condition]]
+const permissions: BookCondition = { id: 'permissions', check: (root) => permissionProblems(root) };
+
 const confirmedOverrides: BookCondition = {
   id: 'overrides',
   check: (root) => pendingOverrides(root).map((e) => `override ${e.id} on ${e.target} needs confirmation: "${String(e.reason)}" (book confirm --override ${e.id})`),
@@ -289,7 +293,7 @@ export const BOOK_GATES: Record<Exclude<BookStage, 'concept'>, BookCondition[]> 
     },
   ],
   complete: [finalFiles],
-  production: [finalFiles, covers, confirmedOverrides, validFiles],
+  production: [finalFiles, covers, confirmedOverrides, permissions, validFiles],
   published: [
     {
       id: 'release',

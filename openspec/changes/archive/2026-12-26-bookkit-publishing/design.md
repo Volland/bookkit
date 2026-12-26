@@ -47,6 +47,12 @@ The foundation's `book release` writes the record and suggests a tag; this chang
 - [Shop rules change without notice] → dates in every check, and rules in data files that a small update can replace.
 - [Texts oversell] → the check refuses selling points without a reference, and the author approves the page.
 
+## Decided while building
+
+- A proof is tied to the text, figures, layout and cover, not to the whole config, so a change of price does not void it.
+- `book kdp` puts only the covers of the planned editions into the image answer.
+- A missing origin of a chapter or figure leaves the answer open unless another record already says yes.
+
 ## Open Questions
 
 - Whether the Leanpub copy goes to a branch that Leanpub reads or is uploaded as a file. The folder is the same in both cases; test it with the pilot book.

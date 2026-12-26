@@ -172,7 +172,7 @@ book cover art <concept>             # prints the prompt to paste, and the folde
 book cover build <concept>           # sets title, author, back and spine text over the newest image
 book cover sheet                     # all candidates, full size and thumbnail, color and gray
 book cover check                     # what the production gate will ask, and what to declare to KDP
-book cover import mine.png --for leanpub             # or take a finished cover instead
+book cover import mine.png --for leanpub --ai-art none   # or take a finished cover; say which AI service made it, or none
 ```
 
 `<concept>` is the name of a file in `cover/concepts/`, without `.md`. With `GEMINI_API_KEY` or `OPENAI_API_KEY` set and `cover.source` chosen with `book setup cover` (or `--service`), `cover art` asks that service for the image. Only the prompt is sent, and the key is never written to the book. A cover is made for each shop the book has: a print wrap and a Kindle image for KDP, an image for Leanpub. The wrap is made for one page count and paper, so build it again when the book grows. Covers you build or import are listed in `cover/record.json`.
@@ -184,8 +184,30 @@ book cover import mine.png --for leanpub             # or take a finished cover 
 ## Sell
 
 ```bash
-book release leanpub     # checks, builds, records; uploading is yours to do
-book release kdp         # only for a complete book in production
+book leanpub                 # book page, price plan and launch texts into leanpub/
+book leanpub --facts         # without an agent: the facts, and TODO where you write
+book leanpub --check         # the checks only
+book release leanpub         # checks, builds, records; uploading is yours to do
+```
+
+Facts (title, progress, chapters, metadata, prices) are filled in by code; an agent drafts the persuasive texts. A text you edited is never replaced: the new version lands beside it as `.proposal.md`. Each selling point names the chapter, claim or example that backs it, and reader numbers, awards and quotes fail the check. The tool posts and sends nothing.
+
+```bash
+book kdp                                 # build, collect dist/kdp/upload/ and check KDP's limits
+book confirm --proof paperback           # you checked a printed proof of these files
+book confirm --proof kindle              # you checked the preview
+book release kdp                         # only for a complete book in production, with its proofs
+```
+
+`book kdp` needs the covers (see above) and a description in `kdp/description.md` or `leanpub/about.md`. `dist/kdp/upload/sheet.md` answers the KDP form in its order, including the AI questions, from the recorded origin of each chapter (`book origin <chapter> --set author`), figure and cover. A KDP release needs a confirmed proof of each planned edition; a change of text, layout or cover voids it.
+
+`book setup kdp` chooses the editions and KDP Select (not together with Leanpub), and `book setup prices` the price plan. Shop rules and royalty rates are in a data file with the date they were read, and the tool warns when they are a year old. Text, code or pictures taken from a source carry `borrows_from:: [[source]] {permission: granted}`; the production gate asks for `granted` or `not-needed`.
+
+After a release:
+
+```bash
+book changes --since kdp                 # changed chapters, and whether the wrap still fits
+book edition new --chapters intro,setup  # a new edition of a published book
 ```
 
 ## Change the choices

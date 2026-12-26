@@ -29,7 +29,14 @@ export interface Config {
     year: number;
     isbn: { print: string; epub: string };
     notes: string[];
+    categories: string[];
+    keywords: string[];
+    contributors: string[];
   };
+  /** The KDP editions that are planned, and whether the Kindle book joins KDP Select. */
+  kdp: { editions: ('paperback' | 'kindle')[]; select: boolean };
+  /** The price plan of the complete book, in dollars. */
+  prices: { minimum: number; suggested: number; kindle: number; paperback: number; royalty: '35' | '70' };
   styles: string[];
   audiences: string[];
   workflow: { name: string; reviews: Record<ReviewKind, 'person' | 'agent'> };
@@ -85,7 +92,12 @@ export const SHAPE: Shape = {
     year: num(0),
     isbn: { print: str(), epub: str() },
     notes: list(),
+    categories: list(),
+    keywords: list(),
+    contributors: list(),
   },
+  kdp: { editions: list(['paperback', 'kindle'], ['paperback', 'kindle']), select: { kind: 'boolean', def: false } },
+  prices: { minimum: num(19.99), suggested: num(29.99), kindle: num(9.99), paperback: num(34.99), royalty: str('70', ['35', '70']) },
   styles: list(['technical']),
   audiences: list(['software-engineers']),
   workflow: {

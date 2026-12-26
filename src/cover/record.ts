@@ -22,6 +22,8 @@ export interface Entry {
   concept?: string;
   /** Present when an AI model made the art. */
   ai?: Made;
+  /** The author said that no AI tool made this imported cover. */
+  noAi?: boolean;
   pages?: number;
   paper?: string;
   interior?: string;

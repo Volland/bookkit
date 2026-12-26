@@ -8,6 +8,7 @@ import { addRelease, lastRelease, type Release } from './releases.js';
 import { bookStage } from './check.js';
 import { formatsFor } from './stages.js';
 import { build, OUT } from './build/index.js';
+import { proofProblems } from './publish/proof.js';
 
 const FROM: Record<Shop, string[]> = {
   leanpub: ['early-access', 'complete', 'production', 'published'],
@@ -27,7 +28,7 @@ export function release(root: string, io: Io, shop: string): Release {
   if (!FROM[shop].includes(stage)) {
     throw new BookError(`a ${shop} release needs the book in ${FROM[shop][0]} or later; it is in ${stage}. Nothing was recorded.`, 1);
   }
-  const problems = releaseChecks.flatMap((c) => c(root, io, shop));
+  const problems = [...releaseChecks.flatMap((c) => c(root, io, shop)), ...(shop === 'kdp' ? proofProblems(root, io) : [])];
   if (problems.length) throw new BookError([`not released:`, ...problems.map((p) => `  - ${p}`)].join('\n'), 1);
 
   const targets = formatsFor({ ...config, shops: [shop] }).map((n) => n.target);

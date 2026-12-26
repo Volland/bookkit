@@ -2,6 +2,7 @@
 // The command table. Commands take their arguments and the outside world, and return an exit code.
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { confirmProof } from './publish/proof.js';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { BookError, EXIT, realIo, type Io } from './io.js';
 import { findRoot } from './project.js';
@@ -131,11 +132,13 @@ export const COMMANDS: Record<string, Command> = {
     },
   },
   confirm: {
-    usage: 'confirm <review> --reason R | confirm --override <id>',
-    help: 'confirm a stale review or an override (author only)',
-    values: ['reason', 'override'],
+    usage: 'confirm <review> --reason R | confirm --override <id> | confirm --proof paperback|kindle',
+    help: 'confirm a stale review, an override or a checked proof (author only)',
+    values: ['reason', 'override', 'proof'],
     pinned: true,
     async run(a, io, root) {
+      const proof = str(a.flags.proof);
+      if (proof) return print(io, [await confirmProof(root, io, proof)]);
       const override = str(a.flags.override);
       if (override) await confirmOverride(root, io, override);
       else await confirmReview(root, io, need(a.positional[0], this.usage), need(str(a.flags.reason), this.usage));

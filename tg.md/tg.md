@@ -23,3 +23,5 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[feedback-memory]] — lessons from repeated findings
 - [[figures]] — one source per figure, generated files and checks
 - [[covers]] — concepts, art, text and checks of the covers
+- [[leanpub-kit]] — book page, price plan and launch texts
+- [[kdp-package]] — upload folder, limits and form answers

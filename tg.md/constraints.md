@@ -17,6 +17,7 @@ The KDP paperback spine is computed from the final page count, so a layout chang
 KDP asks publishers to declare AI-generated content, cover art included, so the tool has to record how each cover was made.
 
 - constrains:: [[decisions#Typst sets cover text over AI art]] {strength: must}
+- constrains:: [[openspec:kdp-package#Upload sheet]] {strength: must}
 
 ## AI-generated text is declared to KDP
 
@@ -24,6 +25,7 @@ KDP counts text made by an AI tool as AI-generated even after substantial edits,
 
 - constrains:: [[decisions#Origin of text is recorded]] {strength: must, source: "https://kdp.amazon.com/en_US/help/topic/G200672390"}
 - constrains:: [[openspec:agent-stages#Origin of text]] {strength: must}
+- constrains:: [[openspec:kdp-package#Upload sheet]] {strength: must}
 
 Read on 2026-12-26.
 
@@ -85,3 +87,16 @@ A book folder is shared with editors and may be published as a repository, so ke
 
 - constrains:: [[openspec:covers#Art from Gemini or ChatGPT]] {strength: must}
 - constrains:: [[openspec:book-setup#Figure and cover choices]] {strength: must}
+
+## KDP Select asks for digital exclusivity
+
+A Kindle book in KDP Select may not be sold or given away as an ebook anywhere else, so it excludes Leanpub.
+
+- constrains:: [[openspec:kdp-package#Exclusivity warning]] {strength: must}
+- constrains:: [[openspec:book-setup#Shop choices]] {strength: must}
+
+## Borrowed work needs leave
+
+Text, figures and code taken from a source may be printed only with permission or where none is needed.
+
+- constrains:: [[openspec:stage-gates#Permissions condition]] {strength: must}

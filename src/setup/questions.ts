@@ -75,6 +75,7 @@ export interface Question {
 }
 
 const shipped = (dir: string): string[] => walk(join(PKG_ROOT, dir), '.', '.md').map((f) => f.replace(/^.*\//, '').replace(/\.md$/, ''));
+const editionsOf = (a: Answers): string[] => (a.editions as string[] | undefined) ?? ['paperback', 'kindle'];
 const hasShop = (a: Answers, shop: string): boolean => ((a.shops as string[] | undefined) ?? ['leanpub', 'kdp']).includes(shop);
 
 export const QUESTIONS: Question[] = [
@@ -107,6 +108,14 @@ export const QUESTIONS: Question[] = [
       return io.env[variable] ? `${variable} is set.` : `${variable} is not set. Set it in your environment; until then \`book cover art\` writes prompts to paste. The key is never stored in the book.`;
     },
   },
+  // @tg: implements:: [[openspec:book-setup#Shop choices]]
+  { key: 'editions', group: 'kdp', text: 'KDP editions', help: 'paperback, kindle or both.', option: 'editions', path: 'kdp.editions', kind: 'list', choices: () => ['paperback', 'kindle'], def: () => ['paperback', 'kindle'], release: '0.1.0', applies: (a) => hasShop(a, 'kdp') },
+  { key: 'kdp_select', group: 'kdp', text: 'KDP Select', help: 'Kindle Unlimited and promotions, in exchange for selling the ebook only on Amazon.', option: 'kdp-select', path: 'kdp.select', kind: 'bool', def: () => false, release: '0.1.0', applies: (a) => hasShop(a, 'kdp') && editionsOf(a).includes('kindle') },
+  { key: 'price_minimum', group: 'prices', text: 'Leanpub minimum price of the complete book, in dollars', help: 'Early-access steps are shares of it.', option: 'price-minimum', path: 'prices.minimum', kind: 'money', def: () => 19.99, release: '0.1.0', applies: (a) => hasShop(a, 'leanpub') },
+  { key: 'price_suggested', group: 'prices', text: 'Leanpub suggested price, in dollars', help: 'What readers are asked for.', option: 'price-suggested', path: 'prices.suggested', kind: 'money', def: () => 29.99, release: '0.1.0', applies: (a) => hasShop(a, 'leanpub') },
+  { key: 'price_kindle', group: 'prices', text: 'Kindle price, in dollars', help: 'The 70% royalty needs $2.99 to $12.99 and 20% below the print price.', option: 'price-kindle', path: 'prices.kindle', kind: 'money', def: () => 9.99, release: '0.1.0', applies: (a) => hasShop(a, 'kdp') && editionsOf(a).includes('kindle') },
+  { key: 'royalty', group: 'prices', text: 'Kindle royalty', help: '70 has a price band and a delivery fee; 35 has neither.', option: 'royalty', path: 'prices.royalty', kind: 'choice', choices: () => ['70', '35'], def: () => '70', release: '0.1.0', applies: (a) => hasShop(a, 'kdp') && editionsOf(a).includes('kindle') },
+  { key: 'price_paperback', group: 'prices', text: 'Paperback price, in dollars', help: 'The printing cost is taken from the royalty.', option: 'price-paperback', path: 'prices.paperback', kind: 'money', def: () => 34.99, release: '0.1.0', applies: (a) => hasShop(a, 'kdp') && editionsOf(a).includes('paperback') },
   { key: 'trim', group: 'layout', text: 'Page size', help: 'The KDP paperback trim size.', option: 'trim', path: 'layout.trim', kind: 'choice', choices: () => ['6x9in', '7x10in', '7.5x9.25in', '8.5x11in', '5.5x8.5in', '5x8in'], def: () => '6x9in', release: '0.1.0' },
   { key: 'interior', group: 'layout', text: 'Interior', help: 'bw is cheaper to print; color keeps color in the paperback.', option: 'interior', path: 'layout.interior', kind: 'choice', choices: () => ['bw', 'color'], def: () => 'bw', release: '0.1.0' },
   { key: 'paper', group: 'layout', text: 'Paper', help: 'white for technical books; cream is thicker.', option: 'paper', path: 'layout.paper', kind: 'choice', choices: () => ['white', 'cream'], def: () => 'white', release: '0.1.0' },
@@ -129,6 +138,9 @@ export const GROUPS: Group[] = [
   { name: 'layout', due: (root) => hasPrintBuild(root) || bookFiles(root).some((f) => f.stage === 'final') },
   { name: 'palette', due: (root) => walk(root, 'figures', '.excalidraw').length > 0 },
   { name: 'cover', due: (root) => history(root).some((e) => e.target === 'book' && e.to === 'complete') },
+  // Before the first release in the shop concerned.
+  { name: 'kdp', due: (root) => history(root).some((e) => e.target === 'book' && e.to === 'complete') },
+  { name: 'prices', due: (root) => history(root).some((e) => e.target === 'book' && (e.to === 'early-access' || e.to === 'complete')) },
 ];
 
 export const questionsOf = (group: string): Question[] => QUESTIONS.filter((q) => q.group === group);

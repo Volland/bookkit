@@ -93,7 +93,7 @@ describe('the summary', () => {
 
   // @tg: verifies:: [[openspec:book-setup#Questions asked when they matter#Everything at the start]]
   it('asks every group with --full', async () => {
-    const { io, dir, code } = await wizard([...START, 'Tess', 'Bea', 'Ed', '', '', '', '', '', 'yes'], { args: ['--full'] });
+    const { io, dir, code } = await wizard([...START, 'Tess', 'Bea', 'Ed', ...Array<string>(12).fill(''), 'yes'], { args: ['--full'] });
     expect(code).toBe(0);
     expect(requireConfig(dir).answered).toEqual(expect.arrayContaining(['layout', 'reviewers']));
     expect(output(io)).not.toContain('asked later');
@@ -376,5 +376,40 @@ describe('figure and cover choices', () => {
     const art = await ok(b.run('cover', 'art', 'one'));
     expect(art.out).toContain('Nothing was sent');
     expect(b.read('cover/art/one/prompt.txt')).toContain('A calm picture');
+  });
+});
+
+describe('shop choices', () => {
+  // @tg: verifies:: [[openspec:book-setup#Shop choices#Select and Leanpub in the wizard]]
+  it('explains the exclusivity and asks for one of the two', async () => {
+    const b = await newBook();
+    const r = await ok(talk(b, ['kindle', 'yes', 'leanpub', 'yes'], 'setup', 'kdp'));
+    expect(r.out).toContain('digital exclusivity');
+    expect(b.io.asked.join('\n')).toContain('Keep KDP Select or Leanpub?');
+    expect(requireConfig(b.dir).kdp).toEqual({ editions: ['kindle'], select: false });
+    expect(requireConfig(b.dir).shops).toContain('leanpub');
+    await ok(talk(b, ['kindle', 'yes', 'select', 'yes'], 'setup', 'kdp'));
+    expect(requireConfig(b.dir).shops).toEqual(['kdp']);
+    expect(requireConfig(b.dir).kdp.select).toBe(true);
+    expect(requireConfig(b.dir).early_access).toBe(false);
+  });
+
+  it('refuses both without questions', async () => {
+    const io = fakeIo();
+    const code = await main(['new', 'book', '--title', 'T', '--profile', 'me', '--yes', '--kdp-select', 'yes'], io);
+    expect(code).not.toBe(0);
+    expect(output(io)).toContain('digital exclusivity');
+  });
+
+  // @tg: verifies:: [[openspec:book-setup#Shop choices#Leanpub only]]
+  it('asks no KDP question for a Leanpub book', async () => {
+    const { io, code, dir, b } = await wizard(['My Book', 'me', '', '', 'leanpub', 'no', '', 'A promise.', 'Tess', 'Bea', 'Ed', ...Array<string>(7).fill(''), 'yes'], { args: ['--full'] });
+    expect(code).toBe(0);
+    expect(io.asked.join('\n')).not.toMatch(/KDP|Kindle|Paperback/);
+    expect(requireConfig(dir).shops).toEqual(['leanpub']);
+    b.set({ 'gates.min_words': 5 });
+    await toStage(b, CH, 'final');
+    await ok(b.yes('advance', '--book'));
+    expect((await b.run('status')).out).not.toContain('book setup kdp');
   });
 });

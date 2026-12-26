@@ -266,6 +266,7 @@ describe('comparing and declaring', () => {
     expect((await ok(b.run('cover', 'check'))).out).toContain('AI-generated images: yes');
     await ok(b.yes('advance', '--book'));
     await ok(b.yes('advance', '--book'));
+    for (const edition of ['paperback', 'kindle']) await ok(b.yes('confirm', '--proof', edition));
     await ok(b.run('release', 'kdp'));
     const kit = b.read('dist/kdp/disclosure.md');
     expect(kit).toContain('AI-generated images: yes');
