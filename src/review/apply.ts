@@ -199,7 +199,7 @@ export function applyFindings(root: string, io: Io, ref: string, o: { auto?: boo
 
   if (forRewriter.length) {
     try {
-      requireAgent(io);
+      requireAgent(io, o.config, 'rewriter');
     } catch (e) {
       for (const i of forRewriter) out.skipped.push({ id: i.finding.finding, why: (e as Error).message });
       return out;

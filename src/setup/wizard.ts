@@ -50,7 +50,7 @@ export function parseAnswer(q: Question, raw: string, io: Io, answers: Answers):
     if (!items.length || items.some((i) => choices.length && !choices.includes(i))) throw valid();
     return items;
   }
-  if (q.kind === 'choice' && !choices.includes(raw)) throw valid();
+  if (q.kind === 'choice' && !choices.includes(raw) && !q.accepts?.(io, raw)) throw valid();
   return raw;
 }
 
@@ -78,6 +78,8 @@ async function askAudience(io: Io, made: Made): Promise<string> {
 
 // @tg: implements:: [[openspec:book-setup#Profile and reader made on the way]]
 async function ask(io: Io, q: Question, answers: Answers, made: Made): Promise<unknown> {
+  const first = q.before?.(io);
+  if (first) io.out(first);
   const value = await answer(io, q, answers, made);
   const note = q.after?.(io, value);
   if (note) io.out(note);
@@ -147,6 +149,7 @@ const previewConfig = (answers: Answers): Config =>
   ({
     shops: answers.shops ?? ['leanpub', 'kdp'],
     workflow: { name: answers.workflow ?? 'manual', reviews: reviewsFor(answers) },
+    agents: { default: 'claude', roles: answers.copy_model ? { copy: answers.copy_model } : {} },
   }) as Config;
 
 /** The summary with every answer and every later group; returns false when the author stops. */
@@ -223,6 +226,8 @@ export async function newBook(io: Io, o: NewOptions): Promise<string> {
     answers[q.key] = q.key === 'title' || q.key === 'promise' ? raw : parseAnswer(q, raw, io, answers);
     if (q.group !== 'start') opened.add(q.group);
     if (q.key === 'reader') opened.add('reader');
+    const note = q.after?.(io, answers[q.key]);
+    if (note) io.out(note);
   }
 
   if (silent) {
@@ -281,13 +286,19 @@ export interface SetupOptions {
   /** Only the questions a newer release added. */
   onlyNew?: boolean;
   given?: Record<string, string>;
+  yes?: boolean;
 }
+
+/** Groups `book setup` takes as options, without questions: none of them changes a gate. */
+const BY_OPTION = ['models'];
+export const SETUP_OPTIONS = QUESTIONS.filter((q) => BY_OPTION.includes(q.group)).map((q) => q.option);
 
 const newer = (release: string, than: string): boolean => release.localeCompare(than, undefined, { numeric: true }) > 0;
 
 export function newQuestions(config: Config): Question[] {
   const since = String(config.setup_version ?? '0.1.0');
-  return QUESTIONS.filter((q) => newer(q.release, since));
+  const answers = answersOf(config);
+  return QUESTIONS.filter((q) => newer(q.release, since) && (q.applies?.(answers) ?? true));
 }
 
 /** The summary of an existing book. Only confirmed changes are written; no chapter or stage changes. */
@@ -295,7 +306,10 @@ export function newQuestions(config: Config): Question[] {
 // @tg: implements:: [[openspec:book-setup#New questions reach existing books]]
 export async function setup(root: string, io: Io, o: SetupOptions = {}): Promise<string[]> {
   const config = requireConfig(root);
-  if (!io.interactive || io.env.BOOK_STAGE) throw new BookError('`book setup` asks questions; run it at an interactive terminal', 3);
+  const given = questionsOf(o.group ?? '').filter((q) => o.given?.[q.option] !== undefined);
+  if (Object.keys(o.given ?? {}).length && !given.length) throw new BookError(`name the group of the option: ${BY_OPTION.map((g) => `book setup ${g}`).join(', ')}`);
+  const silent = given.length > 0 && o.yes === true;
+  if ((!io.interactive && !silent) || io.env.BOOK_STAGE) throw new BookError('`book setup` asks questions; run it at an interactive terminal', 3);
   const before = answersOf(config);
   const answers = { ...before };
   const opened = new Set<string>();
@@ -303,9 +317,16 @@ export async function setup(root: string, io: Io, o: SetupOptions = {}): Promise
 
   if (o.group) {
     if (!questionsOf(o.group).length || o.group === 'start') throw new BookError(`no group \`${o.group}\`; groups: ${GROUPS.map((g) => g.name).join(', ')}`);
-    await askGroup(io, o.group, answers, made);
+    if (!questionsOf(o.group).some((q) => q.applies?.(answers) ?? true)) return [`the current choices ask nothing in \`${o.group}\``];
+    if (given.length) {
+      for (const q of given) {
+        answers[q.key] = parseAnswer(q, o.given![q.option]!, io, answers);
+        const note = q.after?.(io, answers[q.key]);
+        if (note) io.out(note);
+      }
+    } else await askGroup(io, o.group, answers, made);
     opened.add(o.group);
-    if ((await io.ask(`Write ${groupSummary(o.group, answers)}? [yes/no] `)).trim().toLowerCase() !== 'yes') return ['nothing changed'];
+    if (!silent && (await io.ask(`Write ${groupSummary(o.group, answers)}? [yes/no] `)).trim().toLowerCase() !== 'yes') return ['nothing changed'];
   } else if (o.onlyNew) {
     const list = newQuestions(config);
     if (!list.length) return ['no new questions'];

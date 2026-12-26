@@ -1,0 +1,46 @@
+{
+  "about": "A page about this tool with ten errors put in on purpose, most of them real words in the wrong place. Each `wrong` occurs once in `text`; `right` is what it should be.",
+  "text": "# How the checks work\n\nThe tool keeps every chapter as a plain text file, so it works with any editor and with version control. A check reads the files and reports each problem with its file and line. It never changes them, and running it twice give the same answer.\n\nMost checks are quick, because they read text and count. A few need other programs, such as the one that validates an ebook. When a program is missing, the check says so and names the command that installs it.\n\n## Stages\n\nA chapter moves through stages, and a gate stands before each one. The gate lists what is missing, so the author always knows what to do next. The list of open points are shown in the status as well, together with the person who has to act.\n\nWhen a gate is forced, the reason is stored and shown again before production. Nothing is hidden: the history of a chapter names every step, its date and the reason. A chapter can also go back to an earlier stage, for example when a review finds a gap in the the structure.\n\n## Reviews\n\nA review remembers the text it was written for. If the text changes, the review no longer counts, and the author can ask for it again or confirm that it still holds. Small changes that the tool made itself keep the review valid, since they were part off it.\n\nEach finding quotes the passage it is about. The tool look for the quote in the chapter and drops a finding that has none. This keeps invented problems out of the list. The author then accepts or rejects what is left, and only accepted findings changes the text.\n\nFindings of several reviewers about one passage are shown together. That saves time, because the author reads the passage once and decides about all of them.\n\n## Limits\n\nEvery run has a cost, and the author sets a limit for one command and for one month. Once a limit is reached, no further run starts, and the work that was finished is kept. The status shows how much of the monthly amount is left, so an author can plan there reviews.\n\nA run on a local model costs nothing, but it takes longer then a run on a hosted one. For a short chapter the difference is small.\n\n## Builds\n\nOne source gives several outputs: a paperback, a screen file and an ebook. The results are written to their own folder, so the source stays clean and can shared with an editor. Each output has its own rules for pictures, and the tool picks the right version of a figure.\n\nA build stops when a listing no longer matches its file. This looks strict, but a reader who copies broken code loose trust in the whole book.\n\nThe last build before a release is kept. Later the author can compare it with a new one and see which chapters differ from what readers have bought.\n",
+  "errors": [
+    {
+      "wrong": "twice give the same",
+      "right": "twice gives the same"
+    },
+    {
+      "wrong": "open points are shown",
+      "right": "open points is shown"
+    },
+    {
+      "wrong": "gap in the the structure",
+      "right": "gap in the structure"
+    },
+    {
+      "wrong": "were part off it",
+      "right": "were part of it"
+    },
+    {
+      "wrong": "The tool look for the quote",
+      "right": "The tool looks for the quote"
+    },
+    {
+      "wrong": "accepted findings changes the",
+      "right": "accepted findings change the"
+    },
+    {
+      "wrong": "can plan there reviews",
+      "right": "can plan their reviews"
+    },
+    {
+      "wrong": "takes longer then a run",
+      "right": "takes longer than a run"
+    },
+    {
+      "wrong": "can shared with",
+      "right": "can be shared with"
+    },
+    {
+      "wrong": "broken code loose trust",
+      "right": "broken code loses trust"
+    }
+  ]
+}

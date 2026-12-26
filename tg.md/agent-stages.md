@@ -12,7 +12,7 @@ Each role is a file in `agents/`, and every run goes through the same code, from
 
 - motivated_by:: [[decisions#Stages are skills, the tool owns state]]
 
-[[src/agents/runner.ts#runStage]] and [[src/agents/runner.ts#installStages]]. A skill calls `npx --no-install book`, so a book without the tool never fetches an unrelated package.
+[[src/agents/runner.ts#runStage]] and [[src/agents/runner.ts#installStages]]. The runner hands the prompt to one of two adapters, see [[agent-models]]. A skill calls `npx --no-install book`, so a book without the tool never fetches an unrelated package.
 
 ## A run sees a copy and returns data
 

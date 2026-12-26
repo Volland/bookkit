@@ -34,6 +34,8 @@ import { leanpubKit } from './publish/leanpub.js';
 import { kdpPackage, UPLOAD } from './publish/kdp.js';
 import { changes } from './publish/changes.js';
 import { newEdition } from './publish/edition.js';
+import { whoRuns } from './agents/models.js';
+import { ENOUGH, roleStates, testRole } from './agents/trial.js';
 
 const str = (v: string | boolean | undefined): string | undefined => (typeof v === 'string' ? v : undefined);
 const need = (v: string | undefined, usage: string): string => {
@@ -103,6 +105,35 @@ export const EDITING_COMMANDS: Record<string, Command> = {
           ? `a current ${role} review of this text exists: ${r.path} (--again runs it anyway)`
           : `${r.path}: ${r.findings} finding(s)${r.dropped ? `, ${r.dropped} dropped because the quote is not in the text` : ''}${r.rejected ? `, ${r.rejected} you rejected before` : ''}${r.cost === null ? '' : `, $${r.cost.toFixed(2)}`}`,
       ));
+    },
+  },
+  agents: {
+    usage: 'agents | agents test copy [--model claude|claude/<model>|ollama/<model>]',
+    help: 'which model each role runs on, and a test of a model with known errors',
+    values: ['model'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      const [verb, role] = a.positional;
+      const config = requireConfig(root);
+      if (!verb) {
+        const { roles, ollama } = roleStates(root, io, config);
+        const [w, m] = [Math.max(...roles.map((r) => r.role.length)), Math.max(...roles.map((r) => r.model.length))];
+        return print(io, [
+          ...roles.map((r) => `${r.role.padEnd(w)}  ${r.model.padEnd(m)}  ${r.problem === null ? 'ready' : `cannot run: ${r.problem}`}`),
+          ...(ollama ? [`Ollama: ${ollama}`] : []),
+          `${whoRuns(config)} \`book setup models\` changes the copy check, \`agents\` in book.config.yaml any role.`,
+        ]);
+      }
+      if (verb !== 'test') throw new BookError(`usage: book ${this.usage}`);
+      const t = testRole(root, io, config, need(role, this.usage), str(a.flags.model));
+      return print(io, [
+        `${t.model}: found ${t.found} of ${t.of} planted errors in ${t.seconds} s${t.cost === null ? '' : `, $${t.cost.toFixed(2)}`}`,
+        ...t.missed.map((e) => `  missed: ${e.wrong} (${e.right})`),
+        `  other findings: ${t.other}, quotes that are not in the text: ${t.unplaced}`,
+        ...(t.found < ENOUGH ? [`! fewer than ${ENOUGH}: this model misses too much to be the copy editor`] : []),
+        'This sample is short. A model can pass it and still miss most errors of a long chapter, so read its first real review with care.',
+      ], t.found < ENOUGH ? EXIT.problem : EXIT.ok);
     },
   },
   wording: {

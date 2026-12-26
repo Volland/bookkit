@@ -12,6 +12,7 @@ You need Node 22 or later, plus the programs your choices call for.
 | Typst | PDF layout and placeholder covers | `brew install typst` |
 | epubcheck | EPUB validation; a KDP book needs it for production | `brew install epubcheck` |
 | Claude Code (`claude`) | reviews and drafting by agents; optional | [Claude Code](https://claude.com/claude-code) |
+| [Ollama](https://ollama.com/download) | agent roles on a local model instead of Claude; optional | `brew install ollama` |
 | [Eddie Doc](https://github.com/Volland/eddie-doc) 1.5.0 or later | reading an editor's marked PDF or Word file; optional | from its repository |
 
 ## 2. Install BookKit
@@ -60,6 +61,7 @@ The rest are asked when they start to matter. You can answer any group at any ti
 | Group | Asked when |
 |---|---|
 | `reviewers` | a chapter is past alpha |
+| `models` | a chapter is in beta and agents review |
 | `layout` | there is a print build or a final chapter |
 | `palette` | the first figure exists |
 | `cover`, `kdp` | the book is complete |

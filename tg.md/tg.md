@@ -16,6 +16,7 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[engine-versioning]] — pinned versions, upgrade and eject
 - [[book-setup]] — the setup questions and the wizard
 - [[agent-stages]] — roles, runs, drafting help and the origin of text
+- [[agent-models]] — the model of each role, local models and the planted-error test
 - [[wording-gate]] — counted writing habits
 - [[editorial-review]] — findings, triage, apply and the improve loop
 - [[external-review]] — files to and from an outside editor

@@ -1,0 +1,8 @@
+{
+  "about": "How local models did as the copy editor: planted errors found, of ten, in a chapter of 4,900 words, one run each.",
+  "date": "2026-12-26",
+  "models": {
+    "qwen4:latest": { "found": 10, "seconds": 291 },
+    "gemma4:e4b": { "found": 1, "seconds": 46 }
+  }
+}

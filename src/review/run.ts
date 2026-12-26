@@ -1,6 +1,7 @@
 // Reviews by agents: each role gets only what it may read, and its answer is checked before a
 // review note is written.
 import { readFileSync } from 'node:fs';
+import { modelFor } from '../agents/models.js';
 import { runStage } from '../agents/runner.js';
 import type { Config } from '../config.js';
 import { fingerprint, snapshot } from '../history.js';
@@ -203,7 +204,8 @@ export function agentReview(root: string, io: Io, role: AgentRole, ref: string |
         });
         if (raw.suggestion) extra[finding] = { seen: raw.quote };
       }
-      const by = reviewerNote(root, `${REVIEWER[role]}-agent`, 'AgentReviewer', `role: [${REVIEWER[role]}]\nagent: claude\n`);
+      const service = modelFor(config, role).service;
+      const by = reviewerNote(root, `${REVIEWER[role]}-${service === 'claude' ? 'agent' : service}`, 'AgentReviewer', `role: [${REVIEWER[role]}]\nagent: ${service}\n`);
       const path = writeReview(
         root,
         {

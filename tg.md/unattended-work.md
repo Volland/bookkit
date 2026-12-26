@@ -28,4 +28,4 @@ A command and a month have a cost limit and a command has a limit of runs; reach
 
 - motivated_by:: [[decisions#Outside runners sit on top of the tool]]
 
-[[src/spend.ts#checkBudget]]. The defaults are provisional: no pilot chapter has been measured. Real runs on short made-up chapters cost 0.2 to 3 cents each.
+[[src/spend.ts#checkBudget]]. The defaults are provisional: no pilot chapter has been measured. Real runs on short made-up chapters cost 0.2 to 3 cents each. A run on a local model costs 0 and is not a run of unknown cost.

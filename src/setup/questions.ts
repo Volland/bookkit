@@ -7,6 +7,8 @@ import { KEY_VARIABLE } from '../cover/art.js';
 import { hasPrintBuild } from '../build/index.js';
 import { PKG_ROOT, type Io } from '../io.js';
 import { listProfiles } from '../profiles.js';
+import { modelText, parseModel, triedAs } from '../agents/models.js';
+import { installedModels, requireModel } from '../agents/ollama.js';
 
 export interface Workflow {
   description: string;
@@ -68,6 +70,10 @@ export interface Question {
   /** The release that added the question. */
   release: string;
   programs?: string[];
+  /** Takes an answer the choices do not list, or stops with the reason. */
+  accepts?(io: Io, raw: string): boolean;
+  /** A word before the question. */
+  before?(io: Io): string | null;
   /** A word about the answer just given. */
   after?(io: Io, value: unknown): string | null;
   /** False when the question does not apply to these answers. */
@@ -108,6 +114,32 @@ export const QUESTIONS: Question[] = [
       return io.env[variable] ? `${variable} is set.` : `${variable} is not set. Set it in your environment; until then \`book cover art\` writes prompts to paste. The key is never stored in the book.`;
     },
   },
+  // @tg: implements:: [[openspec:book-setup#Model choice]]
+  {
+    key: 'copy_model', group: 'models', text: 'The copy check runs on', help: 'Claude, or a local model in Ollama that costs nothing and keeps the text of this check on your machine.', option: 'copy-model', path: 'agents.roles.copy', kind: 'choice', choices: (io) => ['claude', ...installedModels(io).models.map((m) => `ollama/${m}`)], def: () => 'claude', release: '0.2.0', applies: anyAgent,
+    accepts(io, raw) {
+      const m = parseModel(raw);
+      if (m?.service !== 'ollama') return m !== null;
+      // Without an answer from Ollama the name is taken as given, and `after` says so.
+      if (!installedModels(io).models.length) return true;
+      requireModel(io, m.name!);
+      return true;
+    },
+    // @tg: implements:: [[openspec:book-setup#Claude Code first]]
+    before(io) {
+      const { models, why } = installedModels(io);
+      return [
+        'Agents run on Claude Code unless you choose otherwise, and Enter keeps what is set. A local model suits the copy check best: it is free and private, but slower.',
+        ...(why ? [`Only Claude is offered: ${why}.`] : ['Local models on this machine:', ...models.map((m) => `  ollama/${m}: ${triedAs(m) ?? 'not tried by us'}`)]),
+        'To move another role, set it under `agents` in book.config.yaml. To go back, answer `claude`.',
+      ].join('\n');
+    },
+    after(io, value) {
+      if (parseModel(String(value))?.service !== 'ollama') return null;
+      const { why } = installedModels(io);
+      return `${why ? `${String(value)} could not be checked: ${why}. ` : ''}Try it with \`book agents test copy\` before you rely on it.`;
+    },
+  },
   // @tg: implements:: [[openspec:book-setup#Shop choices]]
   { key: 'editions', group: 'kdp', text: 'KDP editions', help: 'paperback, kindle or both.', option: 'editions', path: 'kdp.editions', kind: 'list', choices: () => ['paperback', 'kindle'], def: () => ['paperback', 'kindle'], release: '0.1.0', applies: (a) => hasShop(a, 'kdp') },
   { key: 'kdp_select', group: 'kdp', text: 'KDP Select', help: 'Kindle Unlimited and promotions, in exchange for selling the ebook only on Amazon.', option: 'kdp-select', path: 'kdp.select', kind: 'bool', def: () => false, release: '0.1.0', applies: (a) => hasShop(a, 'kdp') && editionsOf(a).includes('kindle') },
@@ -135,6 +167,7 @@ const PAST_ALPHA = ['alpha', 'beta', 'editorial', 'final'];
 export const GROUPS: Group[] = [
   { name: 'workflow', optional: true, due: () => false },
   { name: 'reviewers', due: (root) => bookFiles(root).some((f) => (f.role === 'chapter' || f.role === 'introduction') && PAST_ALPHA.includes(f.stage)) },
+  { name: 'models', due: (root) => bookFiles(root).some((f) => (f.role === 'chapter' || f.role === 'introduction') && PAST_ALPHA.slice(1).includes(f.stage)) },
   { name: 'layout', due: (root) => hasPrintBuild(root) || bookFiles(root).some((f) => f.stage === 'final') },
   { name: 'palette', due: (root) => walk(root, 'figures', '.excalidraw').length > 0 },
   { name: 'cover', due: (root) => history(root).some((e) => e.target === 'book' && e.to === 'complete') },
@@ -168,6 +201,7 @@ export function answersOf(config: Config): Answers {
     const value = q.path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], config);
     if (q.key === 'workflow') out[q.key] = config.workflow.name;
     else if (q.key === 'reader') out[q.key] = config.audiences[0] ?? '';
+    else if (q.key === 'copy_model') out[q.key] = modelText(config, 'copy');
     else out[q.key] = value;
   }
   for (const k of REVIEWS) out[`${k}_review`] = config.workflow.reviews[k];

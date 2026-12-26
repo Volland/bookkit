@@ -1,15 +1,15 @@
 // One way to run an agent: the role sees only what it is given, returns data, and changes nothing.
 // The tool checks the data and writes the book.
-import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Config } from '../config.js';
 import { BookError, EXIT, PKG_ROOT, type Io } from '../io.js';
 import { parseNote, sha } from '../markdown.js';
 import { walk } from '../project.js';
 import { checkBudget, writeRun, type Budget, type RunRecord } from '../spend.js';
+import { askClaude, requireClaude } from './claude.js';
+import { modelFor } from './models.js';
+import { askOllama, requireModel } from './ollama.js';
 
 /** A named file the role may read. */
 export interface Input {
@@ -26,7 +26,26 @@ export interface Stage {
   chapters: { path: string; fingerprint: string }[];
 }
 
-export const AGENT_PROGRAM = 'claude';
+/** What an adapter gets: the whole prompt, and the inputs once more as files. */
+export interface Question {
+  role: string;
+  prompt: string;
+  inputs: Input[];
+  schema: object;
+  /** Dollars left before a limit, when there is one. */
+  left: number | undefined;
+  timeout: number;
+}
+
+export interface Answer {
+  data?: unknown;
+  /** Why the run failed, or null. */
+  failed: string | null;
+  /** Null when the program did not say. */
+  cost: number | null;
+  /** The model that answered. */
+  model: string;
+}
 
 /** The instructions of a role: the copy in the book, else the one of the tool. */
 export function instructions(root: string, role: string): { text: string; model: string } {
@@ -36,24 +55,11 @@ export function instructions(root: string, role: string): { text: string; model:
   return { text: note.body.trim(), model: String(note.data.model ?? 'sonnet') };
 }
 
-const digest = (dir: string): string =>
-  walk(dir, '.')
-    .map((f) => `${f}:${createHash('sha1').update(readFileSync(join(dir, f))).digest('hex')}`)
-    .join('\n');
-
-export function requireAgent(io: Io): void {
-  if (io.programs.version(AGENT_PROGRAM) === null) {
-    throw new BookError(`the agent program \`${AGENT_PROGRAM}\` (Claude Code) is not installed; install it, or have a person do this step`, EXIT.failed);
-  }
-}
-
-interface Reply {
-  is_error?: boolean;
-  subtype?: string;
-  result?: string;
-  structured_output?: unknown;
-  total_cost_usd?: number;
-  modelUsage?: Record<string, unknown>;
+/** Stop before any work when the model of a role cannot run. */
+export function requireAgent(io: Io, config: Config, role: string): void {
+  const model = modelFor(config, role);
+  if (model.service === 'ollama') requireModel(io, model.name!);
+  else requireClaude(io);
 }
 
 export interface Ran<T> {
@@ -65,11 +71,12 @@ export interface Ran<T> {
  * Run one stage. Nothing of the book changes here: the caller takes over the returned data. A run
  * that fails or is stopped leaves only its cost record.
  */
-// @tg: implements:: [[openspec:agent-stages#Limited rights]]
 // @tg: implements:: [[openspec:agent-stages#Run record]]
 // @tg: implements:: [[openspec:agent-stages#Interrupted runs]]
+// @tg: implements:: [[openspec:agent-models#Local runs are recorded]]
 export function runStage<T>(root: string, io: Io, config: Config, budget: Budget, stage: Stage): Ran<T> {
-  requireAgent(io);
+  const model = modelFor(config, stage.role);
+  if (model.service === 'claude') requireClaude(io);
   const left = checkBudget(root, io, config, budget);
   const role = instructions(root, stage.role);
   const prompt = [
@@ -79,61 +86,29 @@ export function runStage<T>(root: string, io: Io, config: Config, budget: Budget
     ...stage.inputs.map((i) => `<file name="${i.name}">\n${i.text.trimEnd()}\n</file>`),
   ].join('\n\n');
 
-  const work = mkdtempSync(join(tmpdir(), 'book-stage-'));
-  try {
-    for (const i of stage.inputs) {
-      mkdirSync(dirname(join(work, i.name)), { recursive: true });
-      writeFileSync(join(work, i.name), i.text);
-    }
-    const before = digest(work);
-    const args = ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(stage.schema), '--tools', '', '--strict-mcp-config', '--setting-sources', 'project', '--no-session-persistence', '--model', role.model, ...(left === undefined ? [] : ['--max-budget-usd', left.toFixed(2)])];
-    const env: NodeJS.ProcessEnv = { ...io.env, BOOK_STAGE: stage.role };
-    delete env.CLAUDECODE;
-    const started = Date.now();
-    const id = `${io.now().toISOString().replace(/[:.]/g, '-')}-${stage.role}-${process.pid}-${budget.runs + 1}`;
-    const ran = spawnSync(io.env.BOOKKIT_AGENT || AGENT_PROGRAM, args, { cwd: work, input: prompt, env, encoding: 'utf8', timeout: Number(io.env.BOOKKIT_AGENT_TIMEOUT_MS ?? 900_000), maxBuffer: 1 << 26 });
+  const started = Date.now();
+  const id = `${io.now().toISOString().replace(/[:.]/g, '-')}-${stage.role}-${process.pid}-${budget.runs + 1}`;
+  const question: Question = { role: stage.role, prompt, inputs: stage.inputs, schema: stage.schema, left, timeout: Number(io.env.BOOKKIT_AGENT_TIMEOUT_MS ?? 900_000) };
+  const answer = model.service === 'ollama' ? askOllama(io, config, model.name!, question) : askClaude(io, model.name ?? role.model, question);
+  budget.runs++;
+  if (answer.cost === null) budget.unknown++;
+  else budget.usd += answer.cost;
 
-    let reply: Reply | null = null;
-    try {
-      reply = JSON.parse(ran.stdout) as Reply;
-    } catch {
-      reply = null;
-    }
-    const cost = typeof reply?.total_cost_usd === 'number' ? reply.total_cost_usd : null;
-    budget.runs++;
-    if (cost === null) budget.unknown++;
-    else budget.usd += cost;
-
-    let failed: string | null = null;
-    if (ran.status !== 0 || !reply || reply.is_error) failed = (ran.stderr || reply?.result || reply?.subtype || String(ran.error ?? 'no answer')).trim().split('\n').slice(-3).join('\n');
-    else if (digest(work) !== before) failed = 'the agent changed a file it may only read';
-    let data: unknown = reply?.structured_output;
-    if (!failed && data === undefined) {
-      try {
-        data = JSON.parse(reply?.result ?? '');
-      } catch {
-        failed = 'the answer is not the data the stage asks for';
-      }
-    }
-
-    const record: RunRecord = {
-      id,
-      role: stage.role,
-      model: Object.keys(reply?.modelUsage ?? {})[0] ?? role.model,
-      instructions: sha(role.text),
-      chapters: stage.chapters,
-      date: io.now().toISOString(),
-      duration_ms: Date.now() - started,
-      cost_usd: cost,
-      status: failed ? 'failed' : 'done',
-      inputs: stage.inputs.map((i) => i.name),
-    };
-    writeRun(root, record, prompt);
-    if (failed) throw new BookError(`the ${stage.role} run failed, the book is unchanged: ${failed}`, EXIT.failed);
-    return { data: data as T, record };
-  } finally {
-    rmSync(work, { recursive: true, force: true });
-  }
+  const record: RunRecord = {
+    id,
+    role: stage.role,
+    model: answer.model,
+    instructions: sha(role.text),
+    chapters: stage.chapters,
+    date: io.now().toISOString(),
+    duration_ms: Date.now() - started,
+    cost_usd: answer.cost,
+    status: answer.failed ? 'failed' : 'done',
+    inputs: stage.inputs.map((i) => i.name),
+  };
+  writeRun(root, record, prompt);
+  if (answer.failed) throw new BookError(`the ${stage.role} run failed, the book is unchanged: ${answer.failed}`, EXIT.failed);
+  return { data: answer.data as T, record };
 }
 
 /** Put the role and skill files into the book, so a conversation in Claude Code uses the same ones. */
