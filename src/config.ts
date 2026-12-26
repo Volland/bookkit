@@ -1,3 +1,4 @@
+import { MODEL_FORMS, parseModel, ROLES } from './agents/models.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LineCounter, isMap, isScalar, parseDocument } from 'yaml';
@@ -43,6 +44,8 @@ export interface Config {
   reviewers: Record<ReviewKind, string> & { editor_format: string };
   /** Cost limits for agent runs in dollars; 0 means none. `runs` applies when no cost is reported. */
   limits: { command_usd: number; month_usd: number; runs: number };
+  /** The model of each agent role; `context` is the most tokens a local model is asked to hold. */
+  agents: { default: string; roles: Record<string, string>; ollama: { context: number } };
   shops: Shop[];
   early_access: boolean;
   gates: { min_words: number; early_access_chapters: number; code_columns: number };
@@ -110,6 +113,7 @@ export const SHAPE: Shape = {
   },
   reviewers: { technical: str(), beta: str(), editorial: str(), editor_format: str('docx', ['docx', 'pdf']) },
   limits: { command_usd: num(5), month_usd: num(30), runs: num(20) },
+  agents: { default: str('claude'), roles: map(), ollama: { context: num(32768) } },
   figures: { palette: str('profile', ['profile', 'blue', 'teal', 'green', 'plum', 'slate']) },
   cover: { source: str('prompts', ['prompts', 'gemini', 'openai', 'file']), gemini_model: str('gemini-3.1-flash-image'), openai_model: str('gpt-image-2.6-flare'), back: str() },
   shops: list(['leanpub', 'kdp'], ['leanpub', 'kdp']),
@@ -219,6 +223,17 @@ export function parseConfig(text: string): Loaded {
   for (const key of ['title', 'author'] as const) {
     if (config[key] === '' && !errors.some((e) => e.message.includes(key))) errors.push({ line: 1, message: `\`${key}\` is empty` });
   }
+  // @tg: implements:: [[openspec:agent-models#Model per role]]
+  const at = (...keys: string[]): number => lineOf(doc.getIn(['agents', ...keys], true));
+  const badModel = (path: string, value: string, line: number): void => {
+    if (!parseModel(value)) errors.push({ line, message: `\`${path}\` cannot be \`${value}\`; use ${MODEL_FORMS}` });
+  };
+  badModel('agents.default', config.agents.default, at('default'));
+  for (const [role, value] of Object.entries(config.agents.roles)) {
+    if (!(ROLES as readonly string[]).includes(role)) errors.push({ line: at('roles', role), message: `unknown role \`agents.roles.${role}\`; use one of ${ROLES.join(', ')}` });
+    badModel(`agents.roles.${role}`, value, at('roles', role));
+  }
+  if (!(config.agents.ollama.context > 0)) errors.push({ line: at('ollama', 'context'), message: '`agents.ollama.context` must be above 0' });
   return { config, errors };
 }
 

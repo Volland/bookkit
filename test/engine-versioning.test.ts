@@ -16,10 +16,10 @@ describe('pinned version', () => {
   // @tg: verifies:: [[openspec:engine-versioning#Pinned version#Other version]]
   it('builds nothing with another version and shows both choices', async () => {
     const b = await newBook();
-    pin(b, '0.2.0');
+    pin(b, '99.0.0');
     const r = await b.run('build', 'print');
     expect(r.code).toBe(1);
-    expect(r.out).toContain('npx @bookkit/cli@0.2.0');
+    expect(r.out).toContain('npx @bookkit/cli@99.0.0');
     expect(r.out).toContain('book upgrade');
     expect(b.has('dist')).toBe(false);
     expect((await b.run('check')).code).toBe(0);

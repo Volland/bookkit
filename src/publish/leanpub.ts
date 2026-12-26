@@ -161,7 +161,7 @@ export function leanpubKit(root: string, io: Io, o: { facts?: boolean; check?: b
 
   let texts: Record<string, string> = {};
   if (!o.facts) {
-    requireAgent(io);
+    requireAgent(io, config, 'page');
     texts = drafted(root, io, config);
   }
   return withLock(root, io, 'book leanpub', () => {

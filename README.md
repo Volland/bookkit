@@ -40,6 +40,8 @@ book build all      # dist/: paperback, screen PDF, EPUB, Leanpub copy
 | `editor` | people | outside editor | Eddie Doc |
 | `assisted-editor` | agents | outside editor | Claude Code and Eddie Doc |
 
+Any agent role can run on a local model in [Ollama](https://ollama.com) instead of Claude; see [models](docs/workflows.md#models-claude-local-or-both).
+
 A chapter goes **idea → outline → draft → alpha → beta → editorial → final**. The book goes **concept → early access → complete → production → published**.
 
 ## Commands
@@ -51,6 +53,7 @@ A chapter goes **idea → outline → draft → alpha → beta → editorial →
 | Move on | `status`, `next`, `advance`, `approve`, `back`, `correct`, `confirm`, `history` |
 | Review | `review`, `triage`, `apply`, `undo`, `improve`, `report`, `wording`, `lesson` |
 | Draft with help | `outline`, `draft`, `origin` |
+| Choose models | `agents` |
 | Outside editor | `send`, `receive`, `reply` |
 | Figures and covers | `figure`, `figures`, `cover` |
 | Sell | `leanpub`, `kdp`, `release`, `changes`, `edition` |

@@ -43,6 +43,33 @@ Each AI stage is defined once as a skill or agent, and runs interactively in Cla
 
 Only the tool records stages and decides gates; a skill cannot pass its own work. Approving, forcing, confirming and publishing need a person at a terminal, which stops accidents but is not a security barrier. Rejected: Claude Code only, which cannot be scripted, and direct model APIs, which would mean rebuilding file editing and permissions.
 
+## A role can run on a local model
+
+The config names the model of an agent role, Claude by default. The setup offers a local model for the copy check, which is narrow and can be measured.
+
+- motivated_by:: [[decisions#A stage answers with data]]
+- amends:: [[decisions#Stages are skills, the tool owns state]]
+
+The amended decision rejected direct model interfaces, because they would mean rebuilding file editing and permissions. A stage that only answers with data needs neither.
+
+Rejected: the model in the role file, which an upgrade overwrites; one model for the whole book, since roles differ in difficulty; and a named `hybrid` preset, which would hide one choice behind a second question.
+
+## Ollama is called directly
+
+A local role asks Ollama itself, with the schema of the stage as the format. It does not go through Claude Code.
+
+- motivated_by:: [[decisions#A stage answers with data]]
+
+Rejected by the author: Claude Code pointed at Ollama. In a trial on 2026-12-26 `qwen4` worked that way, but `gemma4:e4b` did not finish in 100 seconds, and a free run was reported as $0.026, which would count against the spending limits.
+
+## A failed model is not replaced
+
+When the model of a role cannot do the work, the command stops with exit 2 and says what to change.
+
+- motivated_by:: [[decisions#Outside runners sit on top of the tool]]
+
+Rejected: falling back to Claude, which would cost money and send text the author meant to keep local.
+
 ## Two tracks with recorded overrides
 
 Chapters and the book move through separate stages behind strict gates. A forced advance needs a reason, which is stored and shown again before production.

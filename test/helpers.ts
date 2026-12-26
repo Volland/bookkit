@@ -40,7 +40,8 @@ export function fakeIo(o: FakeOptions = {}): Fake {
   const answers = [...(o.answers ?? [])];
   const io: Fake = {
     cwd: o.cwd ?? temp(),
-    env: { ...process.env, BOOKKIT_CONFIG_DIR: profileDir(), ...o.env },
+    // No test talks to an Ollama that happens to run on the machine.
+    env: { ...process.env, BOOKKIT_CONFIG_DIR: profileDir(), OLLAMA_HOST: '127.0.0.1:9', ...o.env },
     interactive: o.interactive ?? false,
     lines: [],
     asked: [],

@@ -12,6 +12,7 @@ const NOTES: Record<string, string> = {
   workflow: 'who does each review; change it with `book setup`',
   reviewers: 'the people who review; editor_format is what an outside editor gets',
   limits: 'agent cost in dollars per command and per month, 0 for none; runs limits runs of unknown cost',
+  agents: 'the model of each role: claude, claude/<model> or ollama/<model>; ollama.context limits the memory of a local model, in tokens',
   shops: 'leanpub, kdp or both',
   early_access: 'sell while writing; needs leanpub',
   gates: 'limits the gates read; code_columns 0 follows the page size',

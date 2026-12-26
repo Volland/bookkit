@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first four are shipped; the others are notes until their start condition is met.
+The order of releases and the ideas that wait. The first five are shipped; the others are notes until their start condition is met.
 
 ## Foundation release
 
@@ -25,6 +25,12 @@ Adds figures from one editable source, covers for every shop and their setup que
 ## Publishing release
 
 Adds the Leanpub kit, the KDP package, editions and the shop questions of the setup. Shipped and archived in `openspec/changes/archive/`.
+
+## Hybrid models release
+
+Lets each agent role run on Claude or on a local Ollama model, with Claude as the default. Shipped in 0.2.0 and archived in `openspec/changes/archive/`.
+
+It rests on [[decisions#A role can run on a local model]].
 
 ## Book factory
 

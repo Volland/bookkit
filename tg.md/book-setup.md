@@ -27,6 +27,17 @@ A workflow names who does each review and which abilities of the tool it needs, 
 
 The editing release offers `manual`, `assisted`, `editor` and `assisted-editor`. Only workflows with an editor ask for the file format, and spending questions default to 5 USD a command, 30 a month and 20 runs.
 
+## The model question waits for beta
+
+The group `models` asks what the copy check runs on, once a chapter reaches beta and agents review. It offers Claude and the local models Ollama has.
+
+- motivated_by:: [[decisions#Setup asks when it matters]]
+- motivated_by:: [[decisions#A role can run on a local model]]
+
+[[src/setup/questions.ts]]. It is the only group `book setup` also takes as an option, `--copy-model`, because it changes no gate. A model named while Ollama is off is stored with a warning.
+
+Claude Code runs every role of a new book, and `book new` says so. Before the question the group shows how each installed model did in our trial, from `data/local-models.json`, because a list of names does not help to choose.
+
 ## Nothing is written before the yes
 
 The wizard keeps a new profile and reader in memory until the summary is confirmed, and a later change is written only when confirmed and recorded.

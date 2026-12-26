@@ -16,9 +16,10 @@ import { release } from './release.js';
 import { build, TARGETS, type Target } from './build/index.js';
 import { programList } from './build/programs.js';
 import { checkPinned, eject, upgrade } from './engine.js';
-import { confirmByHand, newBook, setup } from './setup/wizard.js';
+import { confirmByHand, newBook, setup, SETUP_OPTIONS } from './setup/wizard.js';
 import { QUESTIONS } from './setup/questions.js';
 import { withLock } from './lock.js';
+import { whoRuns } from './agents/models.js';
 import { EDITING_COMMANDS } from './commands.js';
 
 export interface Args {
@@ -62,18 +63,22 @@ export const COMMANDS: Record<string, Command> = {
       const folder = need(a.positional[0], this.usage);
       const given = Object.fromEntries(QUESTIONS.flatMap((q) => (typeof a.flags[q.option] === 'string' ? [[q.option, a.flags[q.option] as string]] : [])));
       const dir = await newBook(io, { folder, given, yes: a.flags.yes === true, full: a.flags.full === true });
-      return print(io, [`Created ${dir}`, 'Next: cd into it, write in manuscript/, then `book check` and `book status`.']);
+      const config = requireConfig(dir);
+      const agents = Object.values(config.workflow.reviews).includes('agent') ? [`${whoRuns(config)} \`book setup models\` offers a local model for the copy check.`] : [];
+      return print(io, [`Created ${dir}`, ...agents, 'Next: cd into it, write in manuscript/, then `book check` and `book status`.']);
     },
   },
   setup: {
-    usage: 'setup [group] [--new] [--programs]',
+    usage: 'setup [group] [--new] [--programs] | setup models --copy-model <model> [--yes]',
     help: 'change the choices of this book',
-    switches: ['new', 'programs'],
+    values: SETUP_OPTIONS,
+    switches: ['new', 'programs', 'yes'],
     pinned: true,
     async run(a, io, root) {
       if (a.flags.programs) return print(io, programList(io, requireConfig(root)).text);
       if (!a.positional[0] && !a.flags.new && (await confirmByHand(root, io))) return print(io, ['recorded']);
-      return print(io, await setup(root, io, { group: a.positional[0], onlyNew: a.flags.new === true }));
+      const given = Object.fromEntries(SETUP_OPTIONS.flatMap((o) => (typeof a.flags[o] === 'string' ? [[o, a.flags[o] as string]] : [])));
+      return print(io, await setup(root, io, { group: a.positional[0], onlyNew: a.flags.new === true, given, yes: a.flags.yes === true }));
     },
   },
   add: {

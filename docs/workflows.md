@@ -77,6 +77,36 @@ A draft marks what only you know with `TODO(author):` instead of inventing it, a
 
 Inside Claude Code, in the book folder, the same stages are the skills `/book-review`, `/book-improve`, `/book-outline`, `/book-draft` and `/book-next`.
 
+### Models: Claude, local or both
+
+A new book runs every role on Claude Code, and you need to change nothing. A role can also run on a local model in [Ollama](https://ollama.com), at no cost and without Claude Code. The copy check is the best one to start with.
+
+```bash
+book agents test copy --model ollama/qwen4:latest   # ten planted errors: how many does it find?
+book setup models                                 # choose what the copy check runs on
+book agents                                       # the model of each role, and whether it can run
+```
+
+The choice is in `book.config.yaml`, where you can set any role by hand:
+
+```yaml
+agents:
+  default: claude              # or claude/<model>, or ollama/<model>
+  roles:
+    copy: ollama/qwen4:latest
+  ollama:
+    context: 32768             # tokens; more takes longer chapters and more memory
+```
+
+- `book setup models` shows how the models you have did in our trial. Enter keeps the current one, `claude` goes back to Claude Code.
+- Test a model first. A weak one does not fail, it just finds little, and the chapter looks clean.
+- The test is short. In our trial `gemma4:e4b` found all ten errors in it, but one of ten in a chapter of 4,900 words; `qwen4` found all ten in both. Compare the first real review with one by Claude.
+- A local model needs minutes for a long chapter (about five for `qwen4` on an M2 Max). After 15 minutes the run stops; `BOOKKIT_AGENT_TIMEOUT_MS` changes that.
+- If Ollama is off, the model is missing or the chapter is too long, the command stops and says why. It never uses Claude instead.
+- Only the roles you set are local; the others still send their text to Claude. Models that Ollama runs in its cloud are refused.
+- A finished review stays valid when you change the model. `--again` asks the new one.
+- `OLLAMA_HOST` is read as Ollama reads it.
+
 ## Outside editor
 
 ```bash
