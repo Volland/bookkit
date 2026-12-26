@@ -6,8 +6,13 @@ import { fileURLToPath } from 'node:url';
 
 export const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+const manifest = (): { name: string; version: string } => JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8')) as { name: string; version: string };
+
+/** The npm name, under which a book pins the tool. */
+export const PACKAGE = manifest().name;
+
 export function packageVersion(): string {
-  return (JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+  return manifest().version;
 }
 
 /** Exit codes: done, found a problem, could not run, waits for a person. */

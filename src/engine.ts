@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { editConfig, requireConfig } from './config.js';
-import { BookError, PKG_ROOT, requireAuthor, type Io } from './io.js';
+import { BookError, PACKAGE, PKG_ROOT, requireAuthor, type Io } from './io.js';
 import { read, readIf, write } from './project.js';
 import { record } from './history.js';
 import { releases } from './releases.js';
@@ -22,7 +22,7 @@ export function pinnedVersion(root: string): string | null {
   const text = readIf(root, 'package.json');
   if (!text) return null;
   const pkg = JSON.parse(text) as Package;
-  return pkg.devDependencies?.bookkit ?? pkg.dependencies?.bookkit ?? null;
+  return pkg.devDependencies?.[PACKAGE] ?? pkg.dependencies?.[PACKAGE] ?? null;
 }
 
 /** Commands that write output or stages run only with the version the book pins. */
@@ -31,7 +31,7 @@ export function checkPinned(root: string, io: Io): void {
   const pinned = pinnedVersion(root);
   if (pinned && pinned !== io.version) {
     throw new BookError(
-      `this book pins bookkit ${pinned} and ${io.version} is running; nothing was done.\n  run the pinned one: npx bookkit@${pinned} <command> (or \`npm install\` in the book and \`npx book\`)\n  or move the book to ${io.version}: book upgrade`,
+      `this book pins bookkit ${pinned} and ${io.version} is running; nothing was done.\n  run the pinned one: npx ${PACKAGE}@${pinned} <command> (or \`npm install\` in the book and \`npx book\`)\n  or move the book to ${io.version}: book upgrade`,
       1,
     );
   }
@@ -67,7 +67,7 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
   if (!changes.length) return installStages(root).length ? ['updated the agent and skill files in .claude/'] : ['nothing to upgrade'];
   for (const c of changes) io.out(`${c.name}: ${c.from} -> ${c.to}`);
 
-  const oldCli = join(root, 'node_modules', 'bookkit', 'dist', 'cli.js');
+  const oldCli = join(root, 'node_modules', PACKAGE, 'dist', 'cli.js');
   const before =
     (existsSync(oldCli) ? pagesIn(root, io, () => {}, resolve(oldCli)) : null) ??
     releases(root).filter((r) => r.pages).at(-1)?.pages ??
@@ -85,8 +85,8 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
   if (versions.length) editConfig(root, versions);
   if (pinned !== io.version) {
     const pkg = JSON.parse(readIf(root, 'package.json') ?? '{}') as Package;
-    if (pkg.dependencies?.bookkit) pkg.dependencies.bookkit = io.version;
-    else pkg.devDependencies = { ...pkg.devDependencies, bookkit: io.version };
+    if (pkg.dependencies?.[PACKAGE]) pkg.dependencies[PACKAGE] = io.version;
+    else pkg.devDependencies = { ...pkg.devDependencies, [PACKAGE]: io.version };
     write(root, 'package.json', `${JSON.stringify(pkg, null, 2)}\n`);
   }
   installStages(root);

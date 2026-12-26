@@ -23,7 +23,7 @@ Kit, the cat above, is a friend of [Eddie](https://github.com/Volland/eddie-doc)
 You need Node 22 or later, Pandoc and Typst (`brew install pandoc typst`).
 
 ```bash
-npm install -g bookkit   # puts `book` on your PATH
+npm install -g @vpavlyshyn/bookkit   # puts `book` on your PATH
 
 book new my-book    # asks a few questions, writes nothing until you confirm
 cd my-book

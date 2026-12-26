@@ -4,7 +4,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync 
 import { basename, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { requireConfig } from './config.js';
-import { BookError, PKG_ROOT, today, type Io } from './io.js';
+import { BookError, PACKAGE, PKG_ROOT, today, type Io } from './io.js';
 import { parseNote, setFront } from './markdown.js';
 import { BOOK_NOTE, BOOK_TXT, MATTER_ROLES, bookEntries, bookFiles, parseBookTxt, put, read, readIf, walk, write } from './project.js';
 import { history, record, snapshot } from './history.js';
@@ -151,7 +151,7 @@ export function createBook(io: Io, book: NewBook, configText: (values: Record<st
   put_('gitignore', '.gitignore');
   put_('CLAUDE.md', 'CLAUDE.md', { title });
   put_('book.md', BOOK_NOTE, { title, date: today(io) });
-  write(dir, 'package.json', `${JSON.stringify({ name: basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-'), private: true, devDependencies: { bookkit: io.version } }, null, 2)}\n`);
+  write(dir, 'package.json', `${JSON.stringify({ name: basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-'), private: true, devDependencies: { [PACKAGE]: io.version } }, null, 2)}\n`);
 
   const audiences = (book.config.audiences as string[] | undefined) ?? [];
   for (const a of audiences) {

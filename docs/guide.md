@@ -17,7 +17,7 @@ You need Node 22 or later, plus the programs your choices call for.
 ## 2. Install BookKit
 
 ```bash
-npm install -g bookkit   # puts `book` on your PATH
+npm install -g @vpavlyshyn/bookkit   # puts `book` on your PATH
 ```
 
 `book setup --programs`, run inside a book, lists what is installed and what your current choices need.
