@@ -32,6 +32,26 @@ Outline and draft help use the notes and sources linked to the chapter, mark eac
 
 [[src/drafting.ts#draftStage]]. A real run on 2026-12-26 put a story named in a note into the outline as a question and wrote none.
 
+A note belongs to a chapter by any link to it, also a plain one in a sentence, because the ontology has no typed edge from an ordinary note to a chapter.
+
+## Neighbors are given as outlines
+
+Outline and draft help read the approved plan and the outlines before, after and below this chapter, never the text of another chapter.
+
+- motivated_by:: [[decisions#A stage answers with data]]
+
+[[src/drafting.ts#outlineStage]]. Without an approved plan they read the titles and promises in order.
+
+Rejected: the full text of earlier chapters, whose cost grows with the book and which the continuity review reads anyway.
+
+## Outlines are data with sources
+
+The outline agent returns sections with purpose, points and sources. The tool refuses a source it did not give and asks the author where a section rests on none.
+
+- motivated_by:: [[decisions#Stages are skills, the tool owns state]]
+
+A second run writes beside the present outline. The sections are also what `book draft --section` goes by, see [[src/outlines.ts#outlineSections]]; an older outline that is a plain list has its first-level items as sections.
+
 ## Origin of text
 
 A chapter records whether its text is the author's, edited with AI, or generated, and the record only moves towards generated unless the author corrects it.

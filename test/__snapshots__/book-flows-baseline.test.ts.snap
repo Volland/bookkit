@@ -60,23 +60,11 @@ Severity: blocker means the text must not be published like this; major means a 
 
 For each finding give the exact words from the chapter as the quote, copied character for character and short enough to be found once. Say in the note what is wrong for the reader. When a rule of the style file or a lesson is broken, name it in \`rule\` with the same words every time. You never change a file.",
   },
-  "draft": {
-    "model": "sonnet",
-    "text": "You draft one chapter of a technical book after its outline, for the audience given, in Markdown.
-
-Write plain sentences. Use only the outline, the notes, the sources, the style and the lessons you were given. You never invent an experience, a story, a quote, a measured result or a source. Wherever the text needs one and the material does not hold it, write a line \`TODO(author): <question>\` at that place, ask exactly that question in \`questions\`, and write nothing in its place. Return the chapter text without its title in \`text\`.",
-  },
   "figure": {
     "model": "sonnet",
     "text": "You lay out one diagram for a technical book. Return \`elements\`: boxes, ellipses, diamonds, arrows between them by \`id\`, and free text.
 
 Use only what the description says; add no part, step or relation it does not hold. Keep it small: at most nine shapes, labels of one to four words. Use a grid with at least 60 units between shapes, shapes 180 wide and 70 high, wider for a longer label, and keep the whole drawing under 800 wide so it stays readable on a page. Show a second kind of relation with \`dashed\`, never with color.",
-  },
-  "outline": {
-    "model": "sonnet",
-    "text": "You help an author outline one chapter of a technical book.
-
-Use only the promise, the audience, the notes, the sources and the lessons you were given. Return \`outline\` as a Markdown list of sections with the points of each. Invent no experience, result, quote or source. Wherever the chapter needs something the material does not hold, write a line \`TODO(author): <question>\` at that place and put the same question in \`questions\`.",
   },
   "page": {
     "model": "sonnet",

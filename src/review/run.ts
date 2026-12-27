@@ -12,6 +12,7 @@ import { bookFiles, isPart, readIf, requireFile, type BookFile } from '../projec
 import { isCurrent, allReviews, reviewerNote, writeReview, type Finding, type Review } from '../reviews.js';
 import { outlinePath, primaryAudience } from '../gates.js';
 import { measure } from '../checks/wording.js';
+import { material } from '../drafting.js';
 import { lessonsInput } from '../lessons.js';
 import { withLock } from '../lock.js';
 import { runs, type Budget } from '../spend.js';
@@ -90,6 +91,11 @@ function inputsFor(root: string, config: Config, entry: ReviewEntry, file: BookF
         .join('\n');
       return [{ name: 'measured.txt', text: places || 'no habit is over its limit' }];
     },
+    // @tg: implements:: [[openspec:fact-check#Sources of a fact check]]
+    sources: () => {
+      const notes = material(root, file);
+      return notes.length ? notes : [{ name: 'sources.txt', text: 'No note or source belongs to this chapter, so no claim can be compared with one.' }];
+    },
   };
   return [...entry.reads.flatMap((m) => make[m]()), ...lessonsInput(root, file, audience, entry.name)];
 }
@@ -106,6 +112,8 @@ export interface Reviewed {
   /** Findings the author rejected before. */
   rejected: number;
   cost: number | null;
+  /** Set when the role compares with sources and the chapter has none. */
+  unsourced?: boolean;
   /** For a dry run: what the role would read, without running it. */
   input?: { files: string[]; characters: number };
 }
@@ -154,13 +162,14 @@ export function agentReview(root: string, io: Io, role: string, ref: string | nu
   if (!file) throw new BookError('the book has no chapter to read', 1);
   const targets = whole ? all : [file];
   if (o.reader) loadAudiences(root, [o.reader]);
+  const unsourced = entry.reads.includes('sources') && !material(root, file).length;
 
   return audiencesFor(config, role, o.reader).map((audience) => {
     const reader = audience ?? (entry.audience === 'unnamed' ? primaryAudience({ root, config }) : null);
     if (o.dryRun) {
       const inputs = inputsFor(root, config, entry, file, reader);
       const input = { files: inputs.map((i) => i.name), characters: inputs.reduce((n, i) => n + i.text.length, 0) };
-      return { path: '', skipped: false, findings: 0, dropped: 0, rejected: 0, cost: null, input };
+      return { path: '', skipped: false, findings: 0, dropped: 0, rejected: 0, cost: null, unsourced, input };
     }
     const found = !o.again && currentReview(root, role, targets, audience);
     if (found) return { path: found.path, skipped: true, older: usedOlder(root, io, role, found), findings: found.findings.length, dropped: 0, rejected: 0, cost: null };
@@ -226,7 +235,7 @@ export function agentReview(root: string, io: Io, role: string, ref: string | nu
         today(io),
       );
       saveExtras(root, { path }, extra);
-      return { path, skipped: false, findings: findings.length, dropped, rejected, cost: ran.record.cost_usd };
+      return { path, skipped: false, findings: findings.length, dropped, rejected, cost: ran.record.cost_usd, unsourced };
     });
   });
 }

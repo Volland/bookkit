@@ -13,6 +13,8 @@ The runner builds the prompt, checks the budget and keeps the record. An adapter
 - motivated_by:: [[decisions#A role can run on a local model]]
 - motivated_by:: [[decisions#Ollama is called directly]]
 
+Claude Code may use a small model for side work, so the record names the model that cost the most. Until 0.3.0 it named the first one listed, often the helper.
+
 [[src/agents/models.ts#modelFor]], [[src/agents/claude.ts#askClaude]] and [[src/agents/ollama.ts#askOllama]]. The call to Ollama runs in a child process, so every caller stays synchronous.
 
 A review by a local model has its own reviewer note with `agent: ollama`, so it is never recorded as Claude. Gates count both as agents.

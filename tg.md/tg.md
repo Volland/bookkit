@@ -16,6 +16,8 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[release-record]] — what each shop sells
 - [[engine-versioning]] — pinned versions, upgrade and eject
 - [[book-setup]] — the setup questions and the wizard
+- [[book-plan]] — parts and chapters before they are written, and the chapters made from them
+- [[book-proposal]] — the text that offers a book to a publisher
 - [[agent-stages]] — roles, runs, drafting help and the origin of text
 - [[role-instructions]] — what each role is told, in layers, and the generated role files
 - [[agent-models]] — the model of each role, local models and the planted-error test

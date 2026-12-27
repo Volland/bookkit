@@ -46,6 +46,7 @@ export const FIRST_STAGES = ['idea', 'outline', 'draft'] as const;
 export const LAST_STAGE = 'final';
 
 // @tg: implements:: [[openspec:book-flows#What a book type decides]]
+// @tg: implements:: [[openspec:fact-check#Fact check on request]]
 export const technical: BookType = {
   name: 'technical',
   stages: ['alpha', 'beta', 'editorial'],
@@ -56,7 +57,7 @@ export const technical: BookType = {
     // @tg: implements:: [[openspec:stage-gates#Editorial review by agents]]
     editorial: { authorMay: false, agent: [{ use: 'review', with: { kind: 'clarity' } }, { use: 'review', with: { kind: 'copy', after: 'clarity' } }] },
   },
-  extra: ['development', 'clarity', 'copy', 'wording', 'continuity'],
+  extra: ['development', 'clarity', 'copy', 'wording', 'continuity', 'facts'],
   outsideEditor: 'editorial',
   gates: {
     outline: [{ use: 'promise' }, { use: 'audience' }],

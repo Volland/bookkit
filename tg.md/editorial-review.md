@@ -1,6 +1,6 @@
 ---
 type: Decision
-openspec: [editorial-review]
+openspec: [editorial-review, fact-check]
 ---
 # Editorial review
 
@@ -13,6 +13,14 @@ A finding without a quote found in the chapter is dropped, and one rejected befo
 - motivated_by:: [[decisions#Two-layer graph with feedback memory]]
 
 [[src/review/run.ts#agentReview]] and [[src/review/findings.ts#identity]]. What the ontology has no property for is kept in `.book/findings/`, since an undeclared property would fail `book check`.
+
+## The fact check reads the chapter's notes
+
+It gets the notes a chapter cites or that link to it, the same ones drafting uses, and the command says when there are none.
+
+- motivated_by:: [[decisions#Facts are compared, not looked up]]
+
+[[src/drafting.ts#material]] finds them. PDF files are not read. A changed note does not reopen the review, which belongs to a version of the chapter; `--again` repeats it. In two real runs on 2026-12-27 Sonnet found ten of ten claims planted against known notes in a chapter of about 200 words, with no false finding. A long chapter is not measured.
 
 ## Who may change what
 

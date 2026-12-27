@@ -1,5 +1,8 @@
 // A generated file the author edited is never replaced: the new version lands beside it.
 import { createHash } from 'node:crypto';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { BookError, EXIT } from '../io.js';
 import { readIf, write } from '../project.js';
 
 const RECORD = '.book/publish.json';
@@ -23,3 +26,11 @@ export function putGenerated(root: string, rel: string, text: string): Put {
 }
 
 export const proposalOf = (rel: string): string => rel.replace(/(\.\w+)$/, '.proposal$1');
+
+/** Put the proposal in the place of the file it was written beside. */
+export function takeProposal(root: string, rel: string, how: string): void {
+  const text = readIf(root, proposalOf(rel));
+  if (text === null) throw new BookError(`no proposal in ${proposalOf(rel)}; \`${how}\` writes one. Nothing changed`, EXIT.problem);
+  write(root, rel, text);
+  rmSync(join(root, proposalOf(rel)));
+}

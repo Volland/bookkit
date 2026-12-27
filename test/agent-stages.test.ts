@@ -12,6 +12,11 @@ async function written(o: Parameters<typeof agentBook>[0] = {}) {
   return b;
 }
 
+const part = (heading: string, more: Record<string, unknown> = {}) => ({ heading, purpose: 'The reader sees why.', points: ['a retry needs a limit'], sources: [] as string[], ...more });
+const outline = (...sections: object[]) => ({ data: { sections, questions: [] as string[] } });
+const OUTLINE = `notes/outlines/${CH}-outline.md`;
+const outlined = (id: string, ...rows: string[]) => `---\ntype: Outline\n---\n# Outline of ${id}\n\nplans:: [[manuscript/${id}]]\n\n${rows.join('\n\n')}\n`;
+
 const reviewsIn = (dir: Record<string, string>) => Object.keys(dir).filter((f) => f.startsWith('reviews/') && f.endsWith('.md') && !f.startsWith('reviews/reviewers/'));
 
 describe('one definition, two ways to run', () => {
@@ -135,9 +140,161 @@ describe('origin of text', () => {
 
 describe('notes of a stage', () => {
   it('says which notes it used, or that none is linked', async () => {
-    const b = await agentBook({ replies: { outline: { data: { outline: '- one point', questions: [] } } } });
+    const b = await agentBook({ replies: { outline: outline(part('One point')) } });
     expect((await ok(b.run('outline', CH))).out).toContain('no note or source was used');
     b.write('notes/idea.md', `An idea.\n\nabout:: [[manuscript/${CH}]]\n`);
     expect((await ok(b.run('outline', CH))).out).toContain('used notes/idea.md');
+  });
+});
+
+describe('drafting help knows the book', () => {
+  const PLAN = 'notes/outlines/book-plan.md';
+  const row = (id: string, builds = '') => `### ${id}: ${id === CH ? 'Introduction' : id}\n\n- promise: The reader can use ${id}.\n- builds on: ${builds}\n- introduces: idea of ${id}\n`;
+
+  // @tg: verifies:: [[openspec:agent-stages#Drafting help knows the book#Concept of an earlier chapter]]
+  it('gives the plan and the outlines around the chapter, and no text of another', async () => {
+    const b = await agentBook({ replies: { outline: outline(part('One')) } });
+    b.write(PLAN, `---\ntype: Outline\n---\n# Plan\n\nplans:: [[manuscript/book]]\n\n${[row(CH), row('ch02'), row('ch03'), row('ch04', 'ch02'), row('ch05'), row('ch06')].join('\n')}`);
+    await ok(b.yes('approve', '--plan'));
+    await ok(b.run('plan', '--apply'));
+    for (const id of ['ch02', 'ch03', 'ch05', 'ch06']) b.write(`notes/outlines/${id}-outline.md`, outlined(id, `## Told in ${id}`));
+    writeBody(b, 'ch02', 'The secret sentence of chapter two.');
+    const r = await ok(b.run('outline', 'ch04'));
+    expect(r.out).not.toContain('no approved plan');
+    const { prompt } = b.agent.calls()[0]!;
+    expect(prompt).toContain('<file name="plan.md">');
+    for (const id of ['ch02', 'ch03', 'ch05']) expect(prompt).toContain(`Told in ${id}`);
+    expect(prompt).not.toContain('Told in ch06');
+    expect(prompt).not.toContain('secret sentence');
+  });
+
+  // @tg: verifies:: [[openspec:agent-stages#Drafting help knows the book#Book without an approved plan]]
+  it('gives the promises in order without an approved plan', async () => {
+    const b = await agentBook({ replies: { outline: outline(part('One')) } });
+    await ok(b.run('add', 'ch02', '--title', 'Second'));
+    b.write(chapter('ch02'), setFront(b.read(chapter('ch02')), { promise: 'The reader can go on.' }));
+    expect((await ok(b.run('outline', CH))).out).toContain('no approved plan was used');
+    expect(b.agent.calls()[0]!.prompt).toMatch(/- 01-introduction: Introduction[^\n]*\n- ch02: Second \(chapter, idea\)\. Promise: The reader can go on\./);
+  });
+});
+
+describe('content of an outline', () => {
+  // @tg: verifies:: [[openspec:agent-stages#Content of an outline#Section without material]]
+  it('asks the author where a section rests on nothing', async () => {
+    const b = await agentBook({ replies: { outline: outline(part('Known', { sources: ['idea'] }), part('Unknown', { sources: ['promise.md'] })) } });
+    b.write('notes/idea.md', `An idea for [[manuscript/${CH}]].\n`);
+    expect((await ok(b.run('outline', CH))).out).toContain('question: No note or source covers "Unknown"');
+    const [, known, unknown] = b.read(OUTLINE).split(/^## /m);
+    expect(known).toContain('Rests on: `notes/idea.md`');
+    expect(known).toContain('Purpose: The reader sees why.');
+    expect(known).not.toContain('TODO');
+    expect(unknown).toContain('TODO(author):');
+    expect((await b.run('check')).code).toBe(0);
+  });
+
+  // @tg: verifies:: [[openspec:agent-stages#Content of an outline#Unknown note]]
+  it('fails with a note the agent was not given', async () => {
+    const b = await agentBook({ replies: { outline: outline(part('One', { sources: ['notes/dream.md'] })) } });
+    const before = b.read(OUTLINE);
+    const r = await b.run('outline', CH);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain('notes/dream.md');
+    expect(b.read(OUTLINE)).toBe(before);
+  });
+});
+
+describe('an outline runs again', () => {
+  const BESIDE = `notes/outlines/${CH}-outline.proposal.md`;
+
+  // @tg: verifies:: [[openspec:agent-stages#Outline runs again#Second proposal]]
+  it('beside the one the author edited', async () => {
+    const b = await agentBook({ replies: { outline: [outline(part('First')), outline(part('Second'))] } });
+    await ok(b.run('outline', CH));
+    b.write(OUTLINE, b.read(OUTLINE).replace('## First', '## Mine'));
+    const mine = b.read(OUTLINE);
+    await ok(b.run('outline', CH));
+    expect(b.read(OUTLINE)).toBe(mine);
+    expect(b.read(BESIDE)).toContain('## Second');
+    expect(b.read(BESIDE)).toContain(`plans:: [[manuscript/${CH}]]`);
+    expect((await b.run('check')).code).toBe(0);
+  });
+
+  // @tg: verifies:: [[openspec:agent-stages#Outline runs again#Revision on request]]
+  it('with the present outline and the request', async () => {
+    const b = await agentBook({ replies: { outline: outline(part('Failure')) } });
+    b.write(OUTLINE, outlined(CH, '## Theory'));
+    await ok(b.run('outline', CH, '--about', 'start with the failure, not the theory'));
+    const { prompt } = b.agent.calls()[0]!;
+    expect(prompt).toContain('## Theory');
+    expect(prompt).toContain('The author asks: start with the failure, not the theory');
+    expect(b.has(BESIDE)).toBe(true);
+  });
+
+  // @tg: verifies:: [[openspec:agent-stages#Outline runs again#Proposal taken]]
+  it('and is taken, which ends the approval', async () => {
+    const b = await agentBook({ replies: { outline: outline(part('Better')) } });
+    await toStage(b, CH, 'outline');
+    b.write(OUTLINE, outlined(CH, '## Old'));
+    await ok(b.yes('approve', CH));
+    await ok(b.run('outline', CH));
+    await ok(b.run('outline', CH, '--take'));
+    expect(b.read(OUTLINE)).toContain('## Better');
+    expect(b.has(BESIDE)).toBe(false);
+    const gate = await b.run('advance', CH);
+    expect(gate.code).toBe(1);
+    expect(gate.out).toContain('the outline changed after its approval');
+  });
+});
+
+describe('draft of one section', () => {
+  const sections = ['## Why', '## Backpressure', '## Limits'];
+  async function half(rows = sections) {
+    const b = await agentBook({ replies: { draft: { data: { text: '## Backpressure\n\nThe queue says stop.\n\n## Deeper\n\nAnd more.', questions: ['When?'] } } } });
+    await toStage(b, CH, 'outline');
+    b.write(OUTLINE, outlined(CH, ...rows));
+    await toStage(b, CH, 'draft');
+    writeBody(b, CH, 'An opening.\n\n## Why\n\nMy first words.\n\n## Limits\n\nMy third words.');
+    return b;
+  }
+
+  // @tg: verifies:: [[openspec:agent-stages#Draft one section#Section between written ones]]
+  it('stands between the written ones, which stay', async () => {
+    const b = await half();
+    const before = b.read(chapter(CH));
+    await ok(b.run('draft', CH, '--section', 'backpressure'));
+    const text = b.read(chapter(CH));
+    expect(text.slice(text.indexOf('# Introduction'))).toBe(
+      before.slice(before.indexOf('# Introduction')).replace('## Limits', '## Backpressure\n\nThe queue says stop.\n\n### Deeper\n\nAnd more.\n\nTODO(author): When?\n\n## Limits'),
+    );
+    expect(b.data(chapter(CH)).origin).toBe('ai-generated');
+    expect(b.agent.calls()[0]!.prompt).toContain('My first words.');
+  });
+
+  it('fills a heading that has no text yet, also after a plain list', async () => {
+    const b = await half(['- Why\n- Backpressure\n- Limits']);
+    b.write(chapter(CH), b.read(chapter(CH)).replace('## Limits', '## Backpressure\n\n## Limits'));
+    await ok(b.run('draft', CH, '--section', 'Backpressure'));
+    expect(b.read(chapter(CH))).toMatch(/My first words\.\n\n## Backpressure\n\nThe queue says stop\.[\s\S]*\n\n## Limits\n\nMy third words\.\n$/);
+    expect(b.read(chapter(CH)).match(/## Backpressure/g)).toHaveLength(1);
+  });
+
+  // @tg: verifies:: [[openspec:agent-stages#Draft one section#Section has text]]
+  it('is refused where there is text', async () => {
+    const b = await half();
+    const before = b.read(chapter(CH));
+    const r = await b.run('draft', CH, '--section', 'Why');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('already has text');
+    expect(b.agent.calls()).toEqual([]);
+    expect(b.read(chapter(CH))).toBe(before);
+  });
+
+  // @tg: verifies:: [[openspec:agent-stages#Draft one section#Heading not in the outline]]
+  it('is refused outside the outline, with what is left to write', async () => {
+    const b = await half();
+    const r = await b.run('draft', CH, '--section', 'Something');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('Sections without text: Backpressure');
+    expect(b.agent.calls()).toEqual([]);
   });
 });

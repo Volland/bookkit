@@ -12,6 +12,7 @@ import { add, sync } from './book.js';
 import { check, exitFor, render } from './check.js';
 import { status, trace } from './status.js';
 import { describeStyles } from './profiles.js';
+import { approvePlan } from './planning.js';
 import { advance, advanceBook, approve, back, chapterHistory, confirmOverride, confirmReview, correct } from './stages.js';
 import { release } from './release.js';
 import { build, TARGETS, type Target } from './build/index.js';
@@ -145,10 +146,15 @@ export const COMMANDS: Record<string, Command> = {
     },
   },
   approve: {
-    usage: 'approve <chapter>',
-    help: 'approve the outline or the text (author only)',
+    usage: 'approve <chapter> | approve --plan',
+    help: 'approve the outline or the text of a chapter, or the plan of the book (author only)',
+    switches: ['plan'],
     pinned: true,
     async run(a, io, root) {
+      if (a.flags.plan) {
+        await approvePlan(root, io);
+        return print(io, ['approved the plan; `book plan --apply` creates its chapters']);
+      }
       const what = await approve(root, io, need(a.positional[0], this.usage));
       return print(io, [`approved the ${what} of ${a.positional[0]}`]);
     },

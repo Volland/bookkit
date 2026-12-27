@@ -4,7 +4,7 @@ import { flowOf, reviewOfRule, usesAgents } from './flows/index.js';
 import type { Io } from './io.js';
 import { eventsFor, fingerprint, stillFinal } from './history.js';
 import { sha } from './markdown.js';
-import { isPart, type BookFile } from './project.js';
+import { isPart, readIf, type BookFile } from './project.js';
 import { gateOf, isStaged, nextStageOf, stagedFiles, unmet, type Actor, type Unmet } from './gates.js';
 import { bookGate, bookUnmet, context, nextBookStage } from './stages.js';
 import { bookStage } from './check.js';
@@ -13,6 +13,7 @@ import { allReviews, reviewsOf } from './reviews.js';
 import { openFindings } from './review/triage.js';
 import { groupOf } from './review/findings.js';
 import { monthCost } from './spend.js';
+import { approvedPlan, missingFiles, PLAN, planApproval, planErrors, readPlan, written } from './plan.js';
 
 export type { Actor } from './gates.js';
 
@@ -51,8 +52,8 @@ function chapterStep(root: string, io: Io, config: Config, file: BookFile): Plai
   return first ? stepOf(first) : null;
 }
 
-function identified(root: string, file: BookFile | null, step: Plain): Step {
-  const state = file ? [file.stage, fingerprint(root, file.text), openFindings(root, file.path).map((i) => `${i.finding.finding}:${i.finding.status}`)] : [bookStage(root)];
+function identified(root: string, file: BookFile | null, step: Plain, more: string[] = []): Step {
+  const state = file ? [file.stage, fingerprint(root, file.text), openFindings(root, file.path).map((i) => `${i.finding.finding}:${i.finding.status}`)] : [bookStage(root), ...more];
   const chapter = file?.id ?? 'book';
   const since = step.since || eventsFor(root, file?.path ?? 'book').at(-1)?.date;
   return { id: sha(JSON.stringify([chapter, step.command, state])), chapter, stage: file ? file.stage : bookStage(root), ...step, ...(since ? { since } : {}) };
@@ -74,6 +75,20 @@ function bookStep(root: string, io: Io, config: Config, allFinal: boolean): Plai
   return allFinal ? { actor: 'author', command: 'book advance --book', reason: `the book can be checked for ${next}` } : null;
 }
 
+/** A plan is offered before the first chapter is outlined, and no gate waits for it. */
+// @tg: implements:: [[openspec:book-plan#Plan in the next steps]]
+function planStep(root: string, agents: boolean): Plain | null {
+  const plan = readPlan(root);
+  if (!plan) return agents && !written(root).length ? { actor: 'agent', command: 'book plan', reason: 'a plan of all chapters is cheapest to change before the first is outlined', optional: true } : null;
+  const approved = approvedPlan(root);
+  if (approved) {
+    const missing = missingFiles(root, approved);
+    return missing.length ? { actor: 'tool', command: 'book plan --apply', reason: `the approved plan has ${missing.length} file(s) the book does not have` } : null;
+  }
+  const errors = planErrors(root, plan).length;
+  return { actor: 'author', command: 'book approve --plan', reason: `the plan ${planApproval(root) === 'stale' ? 'changed after its approval' : 'waits for your approval'}${errors ? `; \`book plan --check\` names ${errors} problem(s) to settle first` : ''}`, optional: true };
+}
+
 // @tg: implements:: [[openspec:unattended-work#Optional reviews]]
 export function nextSteps(root: string, io: Io, ref?: string): Step[] {
   const config = requireConfig(root);
@@ -91,6 +106,8 @@ export function nextSteps(root: string, io: Io, ref?: string): Step[] {
     }
   }
   if (ref) return out;
+  const planned = planStep(root, agents);
+  if (planned) out.push(identified(root, null, planned, [readIf(root, PLAN) ?? '']));
   const allFinal = files.every((f) => stillFinal(root, f));
   const step = bookStep(root, io, config, allFinal);
   if (step) out.push(identified(root, null, step));

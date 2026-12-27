@@ -26,7 +26,7 @@ if (reply.crash) { process.stdout.write('{"is_error":'); process.exit(137); }
 process.stdout.write(JSON.stringify({
   is_error: false, subtype: 'success', structured_output: reply.data,
   ...(reply.cost === null ? {} : { total_cost_usd: reply.cost === undefined ? 0.1 : reply.cost }),
-  modelUsage: { 'fake-model-1': {} },
+  modelUsage: reply.usage || { 'fake-model-1': {} },
 }));
 `;
 
@@ -36,6 +36,8 @@ export interface Reply {
   edit?: string;
   crash?: boolean;
   sleep?: number;
+  /** What each model cost, in the order Claude Code names them. */
+  usage?: Record<string, { costUSD: number }>;
 }
 
 export type Replies = Record<string, Reply | Reply[]>;

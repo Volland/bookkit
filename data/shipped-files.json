@@ -38,11 +38,18 @@
   ".claude/agents/book-wording.md": [
     "006b8e4e2667e8d88dc8"
   ],
+  ".claude/skills/book-acquisitions/SKILL.md": [
+    "2cdd4e6c3a8a4fd1b7de"
+  ],
   ".claude/skills/book-cover/SKILL.md": [
     "1dd1b0c13b3828c7c192"
   ],
   ".claude/skills/book-draft/SKILL.md": [
-    "df8716a80ca68b0ce4e0"
+    "df8716a80ca68b0ce4e0",
+    "0f1b540dd0e2a99bba8e"
+  ],
+  ".claude/skills/book-fact-check/SKILL.md": [
+    "2171d045bd79f13b9a01"
   ],
   ".claude/skills/book-figure/SKILL.md": [
     "de12657ef257f40bab30"
@@ -57,10 +64,18 @@
     "b2e0f6f1f52a1e701121"
   ],
   ".claude/skills/book-outline/SKILL.md": [
-    "eabccf99539faef50c9c"
+    "eabccf99539faef50c9c",
+    "46095ea415d358b017ed"
+  ],
+  ".claude/skills/book-plan/SKILL.md": [
+    "b75ea276e437d6a37a1b"
+  ],
+  ".claude/skills/book-proposal/SKILL.md": [
+    "d65a39eb3c288bf5f0ee"
   ],
   ".claude/skills/book-review/SKILL.md": [
-    "0f766d86842057c44878"
+    "0f766d86842057c44878",
+    "be6dfe166bee7f086cb8"
   ],
   "Types/Manuscript.md": [
     "e1d07bfa14413a6aa7bf"

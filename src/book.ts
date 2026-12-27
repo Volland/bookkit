@@ -64,6 +64,58 @@ export interface AddOptions {
   after?: string;
   role?: string;
   matter?: 'front' | 'main' | 'back';
+  /** Listed files it may stand right behind or before, the best first; both only in its own matter. */
+  behind?: string[];
+  before?: string[];
+  promise?: string;
+  /** Edge lines for a new file. */
+  edges?: string[];
+}
+
+const SECTION_MARK = /^\{?(front|main|back)matter/i;
+
+/** The rows of Book.txt between two matter marks, as [from, to). */
+function segments(rows: string[]): { matter: string; from: number; to: number }[] {
+  const out = [{ matter: 'main', from: 0, to: rows.length }];
+  rows.forEach((r, i) => {
+    const m = SECTION_MARK.exec(r.trim());
+    if (!m) return;
+    out.at(-1)!.to = i;
+    out.push({ matter: m[1]!.toLowerCase(), from: i + 1, to: rows.length });
+  });
+  return out;
+}
+
+/** Put a planned file next to its neighbors in the plan, inside its own matter. */
+function insertPlanned(bookTxt: string, name: string, o: AddOptions): string {
+  const rows = bookTxt.replace(/\n+$/, '').split('\n').filter((r, i, all) => !(all.length === 1 && r === ''));
+  const all = segments(rows);
+  // A book without marks has only one list, and back matter goes to its end.
+  const mine = all.length === 1 ? all[0]! : (all.findLast((s) => s.matter === o.matter) ?? all.at(-1)!);
+  const find = (n: string) => rows.findIndex((r, i) => i >= mine.from && i < mine.to && r.trim() === n);
+  const behind = (o.behind ?? []).map(find).find((i) => i >= 0);
+  const before = (o.before ?? []).map(find).find((i) => i >= 0);
+  let end = mine.to;
+  while (end > mine.from && !rows[end - 1]!.trim()) end--;
+  rows.splice(behind !== undefined ? behind + 1 : (before ?? end), 0, name);
+  return `${rows.join('\n')}\n`;
+}
+
+/** Bring the named files into this order. Every other row stays behind the file it followed. */
+export function reorder(root: string, names: string[]): void {
+  const rows = read(root, BOOK_TXT).replace(/\n+$/, '').split('\n');
+  const out = segments(rows).flatMap(({ from, to }, i, all) => {
+    const head: string[] = [];
+    const blocks: { name: string; rows: string[] }[] = [];
+    for (const r of rows.slice(from, to)) {
+      if (names.includes(r.trim())) blocks.push({ name: r.trim(), rows: [r] });
+      else (blocks.at(-1)?.rows ?? head).push(r);
+    }
+    blocks.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
+    return [...head, ...blocks.flatMap((b) => b.rows), ...(i < all.length - 1 ? [rows[to]!] : [])];
+  });
+  write(root, BOOK_TXT, `${out.join('\n')}\n`);
+  put(root, BOOK_NOTE, syncedBookNote(read(root, BOOK_NOTE), read(root, BOOK_TXT)));
 }
 
 function insert(bookTxt: string, name: string, after?: string, matter?: string): string {
@@ -96,15 +148,15 @@ export function add(root: string, io: Io, ref: string, o: AddOptions = {}): stri
   const stage = part ? undefined : chapter ? 'idea' : 'draft';
 
   const listed = bookEntries(root).some((e) => e.name === name);
-  const bookTxt = listed ? null : insert(read(root, BOOK_TXT), name, o.after, o.matter);
+  const bookTxt = listed ? null : o.behind || o.before ? insertPlanned(read(root, BOOK_TXT), name, o) : insert(read(root, BOOK_TXT), name, o.after, o.matter);
 
   const front: Record<string, unknown> = part ? { type: 'Part' } : { type: 'BookChapter', role, stage };
   if (text === null) {
     const title = o.title ?? id;
     const numbered = bookFiles(root).filter((f) => f.role === 'chapter').length + 1;
     if (role === 'chapter') front.number = numbered;
-    if (chapter) front.promise = '';
-    write(root, path, `${setFront('', front)}# ${title}\n`);
+    if (chapter) front.promise = o.promise ?? '';
+    write(root, path, `${setFront('', front)}# ${title}\n${o.edges?.length ? `\n${o.edges.join('\n')}\n` : ''}`);
   } else {
     const data = parseNote(text).data;
     const missing = Object.fromEntries(Object.entries(front).filter(([k, v]) => v !== undefined && (data[k] === undefined || k === 'stage')));
