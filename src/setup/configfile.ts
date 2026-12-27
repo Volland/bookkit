@@ -12,6 +12,7 @@ const NOTES: Record<string, string> = {
   publication: 'the copyright page reads these; one ISBN per format',
   styles: 'in order; a later style overrides a limit of an earlier one',
   audiences: 'notes in audiences/; exactly one of them is primary',
+  packs: 'private rules besides those of the publisher; change it with `book pack use` and `book pack drop`',
   workflow: 'who does each review; change it with `book setup`',
   reviewers: 'the people who review; editor_format is what an outside editor gets',
   limits: 'agent cost in dollars per command and per month, 0 for none; runs limits runs of unknown cost',

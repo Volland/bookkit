@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first six, book planning, critical readers and the author interview are shipped, two are proposed, and the others wait for their start condition.
+The order of releases and the ideas that wait. The first six, book planning, critical readers, the author interview and private packs are shipped, two are proposed, and the others wait for their start condition.
 
 ## Foundation release
 
@@ -37,6 +37,12 @@ It rests on [[decisions#A role can run on a local model]].
 Gives each book a type and a publisher as two separate choices, with technical and self-published as defaults that keep today's behavior. Shipped in 0.3.0 from `openspec/changes/book-flows/`.
 
 The type decides stages, reviews, chapter gates and instructions; the publisher decides format, outputs, rounds, book stages and shop questions, and knows chapters only by the milestones drafted, readable and final. Every type shares idea, outline, draft and final and chooses the stages between. Five definitions are written before the interface is fixed, and formats and files for editors move behind adapters. See [[book-flows]], [[role-instructions]] and [[decisions#Book type and publisher are two choices]].
+
+## Private packs release
+
+Adds `book pack`, which installs private rules of a publisher from a folder or Git repository. Shipped in 0.6.0 from `openspec/changes/private-packs/`.
+
+See [[private-packs]] and [[decisions#Rules of a publisher come in a pack]]. The Manning rules live in a private pack; the two Manning releases add what its publisher waits for.
 
 ## Manning manuscript release
 

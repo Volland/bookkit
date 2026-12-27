@@ -1,5 +1,6 @@
 // `book proposal`: the text that offers the book to a publisher, after a form. The tool fills in the
 // facts, an agent writes the prose from notes, and what neither knows becomes a question.
+import { packsIn } from './packs/registry.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runStage, type Input } from './agents/runner.js';
@@ -47,7 +48,9 @@ interface Form {
 const authorForms = (io: Io): string => join(configDir(io), 'proposals');
 
 function findForm(root: string, io: Io, name?: string): { name: string; where: string; text: string } {
-  const mine = (n: string) => join(authorForms(io), `${n}.md`);
+  const authors = (n: string) => join(authorForms(io), `${n}.md`);
+  // The author's own form wins over one of a pack.
+  const mine = (n: string) => [authors(n), ...packsIn(root).map((p) => join(p.dir, 'proposals', `${n}.md`))].find((f) => existsSync(f)) ?? authors(n);
   const from = (n: string) => ({ name: n, where: mine(n), text: readFileSync(mine(n), 'utf8') });
   if (name) {
     if (/^[\w-]+$/.test(name) && existsSync(mine(name))) return from(name);

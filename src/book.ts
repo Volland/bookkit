@@ -12,6 +12,8 @@ import { markMainReader } from './profiles.js';
 import { history, record, snapshot } from './history.js';
 import { syncListings, codeColumns } from './listings.js';
 import { installStages } from './agents/runner.js';
+import { recordPacks } from './packs/book.js';
+import { keepPrivate } from './packs/private.js';
 
 const BEGIN = '<!-- book:includes:begin -->';
 const END = '<!-- book:includes:end -->';
@@ -222,12 +224,14 @@ export function createBook(io: Io, book: NewBook, configText: (values: Record<st
   const config = parseYaml(read(dir, 'book.config.yaml')) as { type?: string; publisher?: string; workflow?: unknown; early_access?: boolean };
   record(dir, io, { action: 'workflow', target: 'book', to: 'recorded', type: config.type, publisher: config.publisher, workflow: config.workflow, early_access: config.early_access });
   record(dir, io, { action: 'add', target: 'book', to: FIRST_BOOK_STAGE });
+  recordPacks(dir, io);
   sync(dir);
   try {
     execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
   } catch {
     io.out('note: git is not installed; the folder is not a repository');
   }
+  keepPrivate(dir);
   return dir;
 }
 

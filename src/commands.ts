@@ -6,7 +6,7 @@ import type { Command } from './cli.js';
 import { requireConfig } from './config.js';
 import { BookError, EXIT, requireAuthor, type Io } from './io.js';
 import { parseNote, setFront } from './markdown.js';
-import { BOOK_TXT, read, requireFile, write } from './project.js';
+import { BOOK_TXT, findRoot, read, requireFile, write } from './project.js';
 import { mergeStyles } from './profiles.js';
 import { formatOf } from './formats/index.js';
 import { record } from './history.js';
@@ -45,6 +45,9 @@ import { changes } from './publish/changes.js';
 import { newEdition } from './publish/edition.js';
 import { whoRuns } from './agents/models.js';
 import { ENOUGH, roleStates, testRole } from './agents/trial.js';
+import { checkPinned } from './engine.js';
+import { dropPack, usePack } from './packs/book.js';
+import { addPack, packLines, publisherLine, readPack, removePack, updatePack } from './packs/packs.js';
 
 const str = (v: string | boolean | undefined): string | undefined => (typeof v === 'string' ? v : undefined);
 const need = (v: string | undefined, usage: string): string => {
@@ -148,6 +151,37 @@ export const EDITING_COMMANDS: Record<string, Command> = {
         '',
         text,
       ]);
+    },
+  },
+  pack: {
+    usage: 'pack list | add <folder or Git address> | update <pack> | remove <pack> | check <folder> | use <pack> | drop <pack>',
+    help: 'private rules, such as those of a publisher: install them, and use them in this book',
+    anywhere: true,
+    run(a, io) {
+      const [verb = 'list', target] = a.positional;
+      if (verb === 'list') return print(io, packLines(io));
+      const name = need(target, this.usage);
+      if (verb === 'check') {
+        const p = readPack(resolve(io.cwd, name), io.version);
+        return print(io, p.problems.length ? p.problems.map((x) => `! ${x}`) : [`${p.name} ${p.version} can be installed`, ...publisherLine(p)], p.problems.length ? EXIT.problem : EXIT.ok);
+      }
+      if (io.env.BOOK_STAGE) throw new BookError('refused: a stage started by the tool cannot change packs', EXIT.person);
+      if (verb === 'add') {
+        const p = addPack(io, name);
+        return print(io, [`installed ${p.name} ${p.version}`, ...publisherLine(p), `\`book pack use ${p.name}\` adds its rules to a book you have`]);
+      }
+      if (verb === 'update') {
+        const { before, now } = updatePack(io, name);
+        return print(io, [before.fingerprint === now.fingerprint ? `${name} ${now.version} is current` : `${name}: ${before.version} -> ${now.version}; run \`book sync\` in each book that uses it`]);
+      }
+      if (verb === 'remove') {
+        removePack(io, name);
+        return print(io, [`removed ${name} from this computer; a book that uses it stops until it is installed again`]);
+      }
+      if (verb !== 'use' && verb !== 'drop') throw new BookError(`usage: book ${this.usage}`);
+      const root = findRoot(io.cwd);
+      checkPinned(root, io);
+      return print(io, withLock(root, io, `book pack ${verb}`, () => (verb === 'use' ? usePack : dropPack)(root, io, name)));
     },
   },
   agents: {

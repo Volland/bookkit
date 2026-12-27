@@ -17,6 +17,8 @@ import { validIsbn } from './build/copyright.js';
 import { roleWarnings } from './agents/roles.js';
 import { figureFindings } from './diagrams/figures.js';
 import { approvedPlan, differences } from './plan.js';
+import { packChanges } from './packs/book.js';
+import { privateWarnings } from './packs/private.js';
 
 export interface Finding {
   level: 'error' | 'warn';
@@ -121,7 +123,8 @@ function configuredChecks(root: string, io: Io, config: Config, files: BookFile[
     });
   }
 
-  for (const w of roleWarnings(root, io, config)) warn(w.code, w.file, w.message);
+  for (const w of [...roleWarnings(root, io, config), ...privateWarnings(root)]) warn(w.code, w.file, w.message);
+  for (const message of packChanges(root)) warn('pack-changed', 'book.config.yaml', message);
 
   try {
     loadProfile(io, config.author);

@@ -21,6 +21,7 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[book-proposal]] — the text that offers a book to a publisher
 - [[agent-stages]] — roles, runs, drafting help and the origin of text
 - [[role-instructions]] — what each role is told, in layers, and the generated role files
+- [[private-packs]] — rules from outside the tool, such as those of a publisher
 - [[agent-models]] — the model of each role, local models and the planted-error test
 - [[wording-gate]] — counted writing habits
 - [[editorial-review]] — findings, triage, apply and the improve loop

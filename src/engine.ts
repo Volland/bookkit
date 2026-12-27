@@ -14,6 +14,7 @@ import { bookStage } from './check.js';
 import { newQuestions } from './setup/wizard.js';
 import { installStages } from './agents/runner.js';
 import { syncSchema } from './agents/roles.js';
+import { recordPacks } from './packs/book.js';
 
 interface Package {
   devDependencies?: Record<string, string>;
@@ -64,6 +65,7 @@ function updateFiles(root: string, io: Io): string[] {
     ...(stages.changed.length ? ['updated the agent and skill files in .claude/'] : []),
     ...stages.saved,
     ...(schema.changed.length ? [`updated ${schema.changed.join(', ')}`] : []),
+    ...recordPacks(root, io),
     ...schema.kept.map((f) => `${f} was edited by hand and stays as it is; the tool has a newer one`),
   ];
 }

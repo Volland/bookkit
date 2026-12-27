@@ -5,6 +5,7 @@ import { LineCounter, isMap, isScalar, parseDocument } from 'yaml';
 import { DEFAULT_PUBLISHER, DEFAULT_TYPE, extraReviews, flowOf, mainReviews, onlyPerson, publishersFor, PUBLISHERS, TYPES, type Flow } from './flows/index.js';
 import { workflowReviews } from './flows/workflows.js';
 import { BookError } from './io.js';
+import { packErrors, publisherHint } from './packs/registry.js';
 
 export const CONFIG_FILE = 'book.config.yaml';
 
@@ -44,6 +45,8 @@ export interface Config {
   prices: { minimum: number; suggested: number; kindle: number; paperback: number; royalty: '35' | '70' };
   styles: string[];
   audiences: string[];
+  /** Packs besides the one of the publisher: src/packs/. */
+  packs: string[];
   /** Who does each main review of the type and each review the publisher adds. */
   workflow: { name: string; reviews: Record<string, 'person' | 'agent'> };
   reviewers: Record<string, string> & { editor_format: string };
@@ -109,8 +112,9 @@ export const shapeFor = (flow: Flow): Shape => ({
   },
   kdp: { editions: list(['paperback', 'kindle'], ['paperback', 'kindle']), select: { kind: 'boolean', def: false } },
   prices: { minimum: num(19.99), suggested: num(29.99), kindle: num(9.99), paperback: num(34.99), royalty: str('70', ['35', '70']) },
-  styles: list(flow.type.defaults.styles),
+  styles: list([...flow.type.defaults.styles, ...(flow.publisher.styles ?? [])]),
   audiences: list([flow.type.defaults.audience]),
+  packs: list(),
   workflow: {
     name: str(flow.publisher.workflows.default),
     reviews: Object.fromEntries(Object.entries(workflowReviews(flow.publisher.workflows.default, flow)).map(([k, by]) => [k, str(by, ['person', 'agent'])])),
@@ -182,6 +186,8 @@ export function parseConfig(text: string): Loaded {
   };
   const chosen = { type: word('type'), publisher: word('publisher') };
   const flow = flowOf(chosen);
+  // Its reviews and values are unknown too; the one error that counts is the publisher.
+  const unsure = chosen.publisher !== undefined && !PUBLISHERS[chosen.publisher];
 
   const walk = (shape: Shape, node: unknown, path: string): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
@@ -193,6 +199,7 @@ export function parseConfig(text: string): Loaded {
         const field = shape[key];
         seen.add(key);
         if (!field && (path === 'workflow.reviews' || path === 'reviewers')) {
+          if (unsure) continue;
           const extra = extraReviews(flow).includes(key) ? '; it runs on request and has no setting' : '';
           errors.push({ line: lineOf(pair.key), message: `\`${full}\` is not a main review of a ${flow.type.name} book with the publisher ${flow.publisher.name}${extra}; use ${oneOf(Object.keys(shape))}` });
           continue;
@@ -218,7 +225,7 @@ export function parseConfig(text: string): Loaded {
         }
         const values = field.kind === 'strings' ? (raw as string[]) : [raw];
         const bad = field.values && values.find((v) => !field.values!.includes(String(v)));
-        if (bad !== undefined) {
+        if (bad !== undefined && !unsure) {
           errors.push({ line: lineOf(pair.key), message: `\`${full}\` cannot be \`${String(bad)}\`; use one of ${field.values!.join(', ')}` });
           continue;
         }
@@ -244,10 +251,11 @@ export function parseConfig(text: string): Loaded {
   // @tg: implements:: [[openspec:book-flows#Type and publisher]]
   const key = (...path: string[]): number => lineOf(doc.getIn(path, true));
   if (!TYPES[config.type]) errors.push({ line: key('type'), message: `\`type\` cannot be \`${config.type}\`; this version knows ${Object.keys(TYPES).join(', ')}` });
-  if (!PUBLISHERS[config.publisher]) errors.push({ line: key('publisher'), message: `\`publisher\` cannot be \`${config.publisher}\`; this version knows ${Object.keys(PUBLISHERS).join(', ')}` });
+  if (!PUBLISHERS[config.publisher]) errors.push({ line: key('publisher'), message: `\`publisher\` cannot be \`${config.publisher}\`; this version knows ${Object.keys(PUBLISHERS).join(', ')}${publisherHint(config.publisher)}` });
   else if (TYPES[config.type] && !publishersFor(config.type).includes(config.publisher)) {
     errors.push({ line: key('publisher'), message: `the publisher \`${config.publisher}\` does not support \`type: ${config.type}\`; it supports ${flow.publisher.types.join(', ')}` });
   }
+  for (const message of packErrors(config)) errors.push({ line: key('packs'), message });
   for (const [kind, by] of Object.entries(config.workflow.reviews)) {
     if (by === 'agent' && onlyPerson(flow, kind)) errors.push({ line: key('workflow', 'reviews', kind), message: `\`workflow.reviews.${kind}\` cannot be \`agent\`: the publisher ${flow.publisher.name} wants this review from a person` });
   }

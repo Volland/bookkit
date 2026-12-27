@@ -7,6 +7,7 @@ import { checkBudget, writeRun, type Budget, type RunRecord } from '../spend.js'
 import { askClaude, requireClaude } from './claude.js';
 import { modelFor } from './models.js';
 import { askOllama, fits, requireModel } from './ollama.js';
+import { keepPrivate } from '../packs/private.js';
 import { instructions, syncRoles, syncSkills, type Installed } from './roles.js';
 
 export { instructions } from './roles.js';
@@ -100,6 +101,8 @@ export function runStage<T>(root: string, io: Io, config: Config, budget: Budget
     status: answer.failed ? 'failed' : 'done',
     inputs: stage.inputs.map((i) => i.name),
   };
+  // The prompt may hold text of a pack, and a fresh clone has no exclude lines yet.
+  keepPrivate(root);
   writeRun(root, record, prompt);
   if (answer.failed) throw new BookError(`the ${stage.role} run failed, the book is unchanged: ${answer.failed}`, EXIT.failed);
   return { data: answer.data as T, record };

@@ -4,7 +4,7 @@ openspec: [role-instructions]
 ---
 # Role instructions
 
-What an agent role is told, joined from the tool, the book type, the publisher, the author and the book.
+What an agent role is told, joined from the tool, the book type, the publisher, the packs of the book, the author and the book.
 
 ## The order of the layers
 
@@ -29,7 +29,7 @@ Another computer may lack the author's own files. Their text is then taken from 
 
 - motivated_by:: [[decisions#Role instructions have layers]]
 
-So private rules are visible to anyone who gets the book, in role files and run records. The guide says so.
+So private rules are visible to anyone who gets the book, in role files and run records. The guide says so. Text of a pack is kept out of Git instead, see [[private-packs#Pack text stays out of the repository]].
 
 ## Changed instructions leave reviews standing
 

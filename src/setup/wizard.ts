@@ -1,4 +1,5 @@
 // `book new` and `book setup`: a short start, further questions when they matter, one summary.
+import { publisherHint } from '../packs/registry.js';
 import { join, resolve } from 'node:path';
 import { existsSync, mkdirSync } from 'node:fs';
 import { BookError, PKG_ROOT, requireAuthor, today, type Io } from '../io.js';
@@ -39,7 +40,7 @@ function choicesText(q: Question, io: Io, answers: Answers): string {
 export function parseAnswer(q: Question, raw: string, io: Io, answers: Answers): unknown {
   const choices = q.choices?.(io, answers) ?? [];
   if (q.key === 'profile' && !choices.length) throw new BookError('there is no author profile yet; run `book new` once at a terminal without --profile and --yes, and it asks for your name and makes one');
-  const valid = () => new BookError(`\`${raw}\` is not a valid ${q.option}; use ${q.kind === 'bool' ? 'yes or no' : choices.join(', ')}`);
+  const valid = () => new BookError(`\`${raw}\` is not a valid ${q.option}; use ${q.kind === 'bool' ? 'yes or no' : choices.join(', ')}${q.key === 'publisher' ? publisherHint(raw) : ''}`);
   if (q.kind === 'bool') {
     if (/^(y|yes|true)$/i.test(raw)) return true;
     if (/^(n|no|false)$/i.test(raw)) return false;
