@@ -71,7 +71,7 @@ describe('the summary', () => {
   it('asks only the corrected question again', async () => {
     const { io, code } = await wizard([...START, '7', 'manual', 'yes']);
     expect(code).toBe(0);
-    const after = io.asked.slice(io.asked.findIndex((q) => q.startsWith('A number')) + 1);
+    const after = io.asked.slice(io.asked.findIndex((q) => q.startsWith('A number')) + 1).filter((q) => !q.startsWith('Be interviewed'));
     expect(after).toHaveLength(2);
     expect(after[0]).toMatch(/^Workflow/);
   });

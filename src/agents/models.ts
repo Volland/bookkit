@@ -6,7 +6,7 @@ import { PKG_ROOT } from '../io.js';
 import { agentReviews } from '../review/register.js';
 
 /** Every agent role: the registered reviews, then the roles that write or draw. */
-export const roles = (): string[] => [...agentReviews(), 'rewriter', 'plan', 'outline', 'draft', 'figure', 'cover', 'page', 'proposal', 'acquisitions'];
+export const roles = (): string[] => [...agentReviews(), 'rewriter', 'plan', 'outline', 'draft', 'figure', 'cover', 'page', 'proposal', 'acquisitions', 'interview'];
 /** The roles that come with the tool. */
 export const ROLES: readonly string[] = roles();
 

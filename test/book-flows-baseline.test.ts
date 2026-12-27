@@ -128,7 +128,7 @@ describe('steps and gates of 0.2.0', () => {
 });
 
 /** New since, or told about the plan of the book. */
-const LATER = ['plan', 'proposal', 'outline', 'draft', 'facts', 'acquisitions'];
+const LATER = ['plan', 'proposal', 'outline', 'draft', 'facts', 'acquisitions', 'interview'];
 
 describe('roles of 0.2.0', () => {
   it('are told the same without layers', async () => {

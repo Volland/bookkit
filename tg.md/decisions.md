@@ -335,6 +335,15 @@ It gets the proposal alone, or the plan with the promise and the readers, and an
 
 A fact that stands in a note and not in the proposal is missing for a publisher too. Rejected: a note in `reviews/`, which belongs to chapters and would enter triage.
 
+## The author is interviewed, not surveyed
+
+An agent asks one question at a time and chooses the next from the answers and notes. The answers stay as a note in the author's words, and results are made from them.
+
+- motivated_by:: [[decisions#Style guides and audiences are configuration]]
+- motivated_by:: [[decisions#A stage answers with data]]
+
+A suggestion is kept only when the author takes it. Rejected: a fixed list of questions, which the setup has and which accepts vague answers; and an interview that lives only in a conversation, whose answers are lost to the plan and the proposal.
+
 ## The form of a proposal is a file
 
 A form is Markdown with headings and questions, from the book, the author's config folder or the tool. The tool ships a general one only.

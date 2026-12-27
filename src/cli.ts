@@ -25,6 +25,7 @@ import { flowLines, flowView } from './flow.js';
 import { withLock } from './lock.js';
 import { whoRuns } from './agents/models.js';
 import { EDITING_COMMANDS } from './commands.js';
+import { offerInterview } from './interview.js';
 
 export interface Args {
   positional: string[];
@@ -72,7 +73,9 @@ export const COMMANDS: Record<string, Command> = {
       const dir = await newBook(io, { folder, given, yes: a.flags.yes === true, full: a.flags.full === true });
       const config = requireConfig(dir);
       const agents = usesAgents(config) ? [`${whoRuns(config)} \`book setup models\` offers a local model for the copy check.`] : [];
-      return print(io, [`Created ${dir}`, ...agents, 'Next: cd into it, write in manuscript/, then `book check` and `book status`.']);
+      print(io, [`Created ${dir}`, ...agents]);
+      if (io.interactive && a.flags.yes !== true) await offerInterview(dir, io);
+      return print(io, ['Next: cd into it, write in manuscript/, then `book check` and `book status`.']);
     },
   },
   setup: {

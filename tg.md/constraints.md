@@ -73,6 +73,7 @@ No agent run may change a file of the book. It gets copies of what its role read
 - constrains:: [[openspec:book-plan#Chapters from the plan]] {strength: must}
 - constrains:: [[openspec:book-proposal#Claims need a source]] {strength: must}
 - constrains:: [[openspec:acquisitions-review#Report of the objections]] {strength: must}
+- constrains:: [[openspec:author-interview#Result of an interview]] {strength: must}
 - constrains:: [[decisions#Role instructions have layers]] {strength: must, note: "no layer can give a role the right to write"}
 
 ## Print has no color to rely on

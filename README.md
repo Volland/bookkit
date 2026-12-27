@@ -15,6 +15,7 @@ Kit, the cat above, is a friend of [Eddie](https://github.com/Volland/eddie-doc)
 ## Guides
 
 - [Write a book, step by step](docs/write-a-book.md): from an empty folder to the shops, with one example chapter.
+- [Your reader and your style](docs/reader-and-style.md): be interviewed, or write an audience and a style guide by hand.
 - [A Leanpub book in a minute](docs/leanpub.md): the shortest way to files you can upload.
 - [Setup guide](docs/guide.md): install, create a book, answer the questions, write the first chapter.
 - [Workflows](docs/workflows.md): manual, assisted and outside editor, figures, covers and selling.
@@ -55,7 +56,7 @@ A chapter goes **idea → outline → draft → alpha → beta → editorial →
 | Write | `add`, `sync`, `check`, `build`, `trace`, `style` |
 | Move on | `flow`, `status`, `next`, `advance`, `approve`, `back`, `correct`, `confirm`, `history` |
 | Review | `review`, `triage`, `apply`, `undo`, `improve`, `report`, `wording`, `lesson` |
-| Plan and pitch | `plan`, `proposal` |
+| Plan and pitch | `interview`, `plan`, `proposal` |
 | Draft with help | `outline`, `draft`, `origin` |
 | Choose models and rules | `agents`, `prompt` |
 | Outside editor | `send`, `receive`, `reply` |
