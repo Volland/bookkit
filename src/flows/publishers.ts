@@ -40,6 +40,8 @@ export interface Publisher {
   /** Setup groups it owns, each with the book stages at which its answers matter; the tool knows the other moments. */
   groups: Record<string, string[]>;
   workflows: { offered: string[]; default: string };
+  /** Styles of a new book after those of its type; only a pack has them. */
+  styles?: string[];
 }
 
 export const FIRST_BOOK_STAGE = 'concept';

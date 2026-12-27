@@ -6,6 +6,7 @@ import { BookError, PKG_ROOT, type Io } from './io.js';
 import { noteTypes, parseEdges, parseNote, setFront } from './markdown.js';
 import { readIf, walk, write } from './project.js';
 import type { Config } from './config.js';
+import { packsIn } from './packs/registry.js';
 
 /** Every limit a check knows, per 1,000 words unless the name says otherwise. */
 export const KNOWN_LIMITS = new Set([
@@ -24,10 +25,10 @@ export interface Style {
 }
 
 function findStyle(root: string, name: string): string {
-  for (const file of [join(root, 'styles', `${name}.md`), join(PKG_ROOT, 'styles', `${name}.md`)]) {
+  for (const file of [join(root, 'styles', `${name}.md`), ...packsIn(root).map((p) => join(p.dir, 'styles', `${name}.md`)), join(PKG_ROOT, 'styles', `${name}.md`)]) {
     if (existsSync(file)) return file;
   }
-  throw new BookError(`style \`${name}\` not found in ${join(root, 'styles')} or in the tool`);
+  throw new BookError(`style \`${name}\` not found in ${join(root, 'styles')}, in a pack of the book or in the tool`);
 }
 
 // @tg: implements:: [[openspec:writing-profiles#Style guides]]
@@ -75,7 +76,7 @@ export interface Audience {
 }
 
 export function findAudience(root: string, name: string): string | null {
-  for (const file of [join(root, 'audiences', `${name}.md`), join(PKG_ROOT, 'audiences', `${name}.md`)]) {
+  for (const file of [join(root, 'audiences', `${name}.md`), ...packsIn(root).map((p) => join(p.dir, 'audiences', `${name}.md`)), join(PKG_ROOT, 'audiences', `${name}.md`)]) {
     if (existsSync(file)) return file;
   }
   return null;

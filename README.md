@@ -19,6 +19,7 @@ Kit, the cat above, is a friend of [Eddie](https://github.com/Volland/eddie-doc)
 - [A Leanpub book in a minute](docs/leanpub.md): the shortest way to files you can upload.
 - [Setup guide](docs/guide.md): install, create a book, answer the questions, write the first chapter.
 - [Workflows](docs/workflows.md): manual, assisted and outside editor, figures, covers and selling.
+- [Private packs](docs/packs.md): install the rules of your publisher, or write a pack.
 - [A book proposal](docs/proposal.md): offer the book to a publisher, after its form or a general one.
 - [How it works](docs/how-it-works.md): the graph, gates, approvals, agents and outputs.
 

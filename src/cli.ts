@@ -26,6 +26,8 @@ import { withLock } from './lock.js';
 import { whoRuns } from './agents/models.js';
 import { EDITING_COMMANDS } from './commands.js';
 import { offerInterview } from './interview.js';
+import { loadPacks } from './packs/packs.js';
+import { recordPacks } from './packs/book.js';
 
 export interface Args {
   positional: string[];
@@ -110,7 +112,7 @@ export const COMMANDS: Record<string, Command> = {
     run(_a, io, root) {
       const roles = syncRoles(root, io, requireConfig(root));
       const changed = [...sync(root), ...roles.changed];
-      for (const s of roles.saved) io.out(s);
+      for (const s of [...roles.saved, ...recordPacks(root, io)]) io.out(s);
       return print(io, changed.length ? changed.map((f) => `updated ${f}`) : ['already in sync']);
     },
   },
@@ -265,7 +267,9 @@ export async function main(argv: string[], io: Io = realIo()): Promise<number> {
     io.out(io.version);
     return EXIT.ok;
   }
+  let unload = (): void => {};
   try {
+    unload = loadPacks(io);
     const command = COMMANDS[name];
     if (!command) throw new BookError(`unknown command \`${name}\`\n\n${help()}`);
     const options: ParseArgsConfig['options'] = {};
@@ -291,6 +295,8 @@ export async function main(argv: string[], io: Io = realIo()): Promise<number> {
     }
     io.out(`book: ${(e as Error).message}`);
     return EXIT.failed;
+  } finally {
+    unload();
   }
 }
 

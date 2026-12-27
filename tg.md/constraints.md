@@ -47,6 +47,7 @@ Manning's author guides and AI-report prompt belong to the publisher. The tool s
 - constrains:: [[openspec:wording-gate#Measured habits]] {strength: must}
 - constrains:: [[decisions#Role instructions have layers]] {strength: must, note: "a publisher layer in the tool holds only our own words"}
 - constrains:: [[openspec:book-proposal#Proposal after a form]] {strength: must, note: "a publisher's form stays a private file"}
+- constrains:: [[openspec:private-packs#Pack text stays out of Git]] {strength: must}
 
 This includes the publisher's banned words in the author's earlier script, which stay in a private style file.
 

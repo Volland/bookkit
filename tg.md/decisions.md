@@ -24,6 +24,16 @@ A publisher lists the types it supports and knows chapters only by three milesto
 
 Rejected: a tool for each publisher, one combined list that grows with every pair, separate plugin packages before there is a second user, and flows the author writes, which could weaken a gate unnoticed.
 
+## Rules of a publisher come in a pack
+
+A publisher whose rules are private is a pack: a folder or private Git repository with data only, installed on the author's computer. The public tool does not name its rules.
+
+- motivated_by:: [[constraints#Publisher guidance is not redistributed]] {weight: primary}
+- amends:: [[decisions#Book type and publisher are two choices]] {since: "0.6.0", note: "publishers can also come from outside the tool"}
+- amends:: [[decisions#Role instructions have layers]] {since: "0.6.0", note: "packs are a layer between the tool and the author"}
+
+Rejected: private npm packages and plugins with code, which would run on every command and could weaken a gate; loose files in the config folder, which have no version; and a private fork of the tool, which has to be merged forever.
+
 ## Role instructions have layers
 
 The rules of a role are joined from the tool, the type, the publisher, the author and the book. A new rule is a short file beside the others, never a copy of the whole prompt.

@@ -209,6 +209,7 @@ book sync                # update the role files Claude Code reads
 - Where two rules disagree, the later one wins: BookKit, your rules for all books, then the book's own. The fixed rules of a role, such as quoting exactly, always stay.
 - A new rule does not reopen finished reviews. `--again` repeats one with the new rule.
 - Do not edit `.claude/agents/`: those files are generated. If you did, your version is saved in `prompts/edited/`, and `book check` says where to put the change.
+- Rules you share between computers or get from a publisher go in a [private pack](packs.md), which comes after BookKit and before your own rules.
 - Rules for all your books are copied into the role files and run records of each book. Anyone you give the book folder to can read them.
 
 ## Wording

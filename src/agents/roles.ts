@@ -10,6 +10,8 @@ import { configDir } from '../profiles.js';
 import { read, readIf, walk, write } from '../project.js';
 import { REVIEWS } from '../review/register.js';
 import { modelFor, roles } from './models.js';
+import { keepPrivate } from '../packs/private.js';
+import { packsIn } from '../packs/registry.js';
 
 /** Stands in a role file of the tool where the layers go; what follows is the fixed part. */
 const MARKER = '<!-- layers -->';
@@ -86,6 +88,7 @@ function layersOf(root: string, role: string, config: Config | null, io?: Env): 
   return [
     ...from(join(LAYERS.types, flow.type.name), `flows/types/${flow.type.name}/`),
     ...from(join(LAYERS.publishers, flow.publisher.name), `flows/publishers/${flow.publisher.name}/`),
+    ...packsIn(root).flatMap((p) => from(join(p.dir, 'prompts'), `the pack ${p.name}: prompts/`)),
     ...author,
     ...from(join(root, 'prompts'), 'prompts/'),
   ];
@@ -170,6 +173,7 @@ export interface Installed {
 // @tg: implements:: [[openspec:role-instructions#Same instructions in a conversation]]
 export function syncRoles(root: string, io: Env, config: Config): Installed {
   const out: Installed = { changed: [], saved: [] };
+  keepPrivate(root);
   for (const role of rolesOf(config)) {
     const path = roleFile(role);
     const now = readIf(root, path);

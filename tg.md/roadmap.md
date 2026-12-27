@@ -38,6 +38,12 @@ Gives each book a type and a publisher as two separate choices, with technical a
 
 The type decides stages, reviews, chapter gates and instructions; the publisher decides format, outputs, rounds, book stages and shop questions, and knows chapters only by the milestones drafted, readable and final. Every type shares idea, outline, draft and final and chooses the stages between. Five definitions are written before the interface is fixed, and formats and files for editors move behind adapters. See [[book-flows]], [[role-instructions]] and [[decisions#Book type and publisher are two choices]].
 
+## Private packs release
+
+Adds `book pack`, which installs private rules of a publisher from a folder or Git repository. Built from `openspec/changes/private-packs/`, not released yet.
+
+See [[private-packs]] and [[decisions#Rules of a publisher come in a pack]]. The Manning rules live in a private pack; the two Manning releases add what its publisher waits for.
+
 ## Manning manuscript release
 
 Opens the author's real Manning book in the tool, with AsciiDoc chapters that stay free of tool data. Not numbered yet, proposed in `openspec/changes/manning-manuscript/`, not built yet.
