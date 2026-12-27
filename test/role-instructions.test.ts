@@ -163,7 +163,7 @@ describe('role files in the book', () => {
 
   it('of an earlier release are replaced without a copy when nobody touched them', async () => {
     const b = await newBook();
-    for (const role of ['beta', 'copy', 'draft', 'cover']) old(b, role);
+    for (const role of ['beta', 'copy', 'page', 'cover']) old(b, role);
     expect((await b.run('check')).out).not.toContain('.claude');
     const r = await ok(b.yes('upgrade'));
     expect(r.out).not.toContain('edited by hand');

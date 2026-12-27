@@ -65,7 +65,7 @@ export function outlinePath(root: string, f: BookFile): string | null {
   const direct = `notes/outlines/${f.id}-outline.md`;
   if (readIf(root, direct) !== null) return direct;
   return (
-    walk(root, 'notes', '.md').find((p) => {
+    walk(root, 'notes', '.md').filter((p) => !p.endsWith('.proposal.md')).find((p) => {
       const text = read(root, p);
       return noteTypes(parseNote(text).data).includes('Outline') && parseEdges(text).some((e) => e.name === 'plans' && basename(e.target, '.md') === f.id);
     }) ?? null

@@ -25,6 +25,7 @@ KDP counts text made by an AI tool as AI-generated even after substantial edits,
 
 - constrains:: [[decisions#Origin of text is recorded]] {strength: must, source: "https://kdp.amazon.com/en_US/help/topic/G200672390"}
 - constrains:: [[openspec:agent-stages#Origin of text]] {strength: must}
+- constrains:: [[openspec:agent-stages#Draft one section]] {strength: must}
 - constrains:: [[openspec:kdp-package#Upload sheet]] {strength: must}
 
 Read on 2026-12-26.
@@ -45,6 +46,7 @@ Manning's author guides and AI-report prompt belong to the publisher. The tool s
 - constrains:: [[openspec:writing-profiles#Own words only]] {strength: must}
 - constrains:: [[openspec:wording-gate#Measured habits]] {strength: must}
 - constrains:: [[decisions#Role instructions have layers]] {strength: must, note: "a publisher layer in the tool holds only our own words"}
+- constrains:: [[openspec:book-proposal#Proposal after a form]] {strength: must, note: "a publisher's form stays a private file"}
 
 This includes the publisher's banned words in the author's earlier script, which stay in a private style file.
 
@@ -67,6 +69,10 @@ No agent run may change a file of the book. It gets copies of what its role read
 
 - constrains:: [[decisions#A stage answers with data]] {strength: must}
 - constrains:: [[openspec:agent-stages#Limited rights]] {strength: must}
+- constrains:: [[openspec:book-plan#Propose a plan]] {strength: must}
+- constrains:: [[openspec:book-plan#Chapters from the plan]] {strength: must}
+- constrains:: [[openspec:book-proposal#Claims need a source]] {strength: must}
+- constrains:: [[openspec:acquisitions-review#Report of the objections]] {strength: must}
 - constrains:: [[decisions#Role instructions have layers]] {strength: must, note: "no layer can give a role the right to write"}
 
 ## Print has no color to rely on

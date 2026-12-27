@@ -7,7 +7,7 @@ description: Review a chapter of this book as a technical reviewer, beta reader 
 Run the tool, which gives the agent only the files its role may read and checks what it returns. Do not do the work of the role in this conversation and do not read the book for it.
 
 ```bash
-npx --no-install book review <chapter> --as <technical|beta|development|clarity|copy|wording>
+npx --no-install book review <chapter> --as <technical|beta|development|clarity|copy|wording|facts>
 npx --no-install book review --book --as continuity
 ```
 

@@ -1,6 +1,6 @@
 # Setup guide
 
-From nothing to a book that builds. In a hurry and selling on Leanpub? See [a Leanpub book in a minute](leanpub.md). Then see [workflows](workflows.md) for the daily work and [how it works](how-it-works.md) for the ideas behind it.
+From nothing to a book that builds. In a hurry and selling on Leanpub? See [a Leanpub book in a minute](leanpub.md). Then follow [write a book, step by step](write-a-book.md), use [workflows](workflows.md) to look up each step and [how it works](how-it-works.md) for the ideas behind it.
 
 ## 1. Install the programs
 
@@ -75,7 +75,7 @@ The rest are asked when they start to matter. You can answer any group at any ti
 my-book/
   book.config.yaml   every choice you made
   manuscript/        book.md, Book.txt and one file per chapter
-  notes/             ideas and outlines
+  notes/             ideas, the plan and outlines
   resources/         source notes, for citations
   code/              the files your listings come from
   figures/           one Excalidraw source per figure
@@ -83,6 +83,7 @@ my-book/
   reviews/           findings, one note per review
   prompts/           your own rules for agent roles, if you add any
   leanpub/  kdp/     what goes to each shop
+  proposal/          the proposal for a publisher, if you write one
   dist/              built files
   .book/             history, snapshots and agent runs
 ```

@@ -3,7 +3,7 @@
 import { KINDS } from './findings.js';
 
 /** Material a reviewer is given; run.ts knows how to make each. Lessons always come last. */
-export type Material = 'chapter' | 'chapters so far' | 'all chapters' | 'readers' | 'style' | 'promise' | 'outline' | 'habits';
+export type Material = 'chapter' | 'chapters so far' | 'all chapters' | 'readers' | 'style' | 'promise' | 'outline' | 'habits' | 'sources';
 
 export interface ReviewEntry {
   name: string;
@@ -23,7 +23,7 @@ export interface ReviewEntry {
   file?: string;
 }
 
-// The shipped reviews may give every kind, as before; their role files narrow it in words.
+// The reviews of 0.2.0 may give every kind, as before; their role files narrow it in words.
 const all = KINDS;
 
 // @tg: implements:: [[openspec:book-flows#Reviews register their role]]
@@ -37,6 +37,8 @@ export const REVIEWS: Record<string, ReviewEntry> = Object.fromEntries(
       { name: 'clarity', reviewer: 'clarity-editor', reads: ['chapter', 'readers', 'style'], kinds: all, scope: 'chapter', audience: 'first', schemaStage: 'line' },
       { name: 'copy', reviewer: 'copy-editor', reads: ['chapter', 'readers', 'style'], kinds: all, scope: 'chapter', audience: 'first', schemaStage: 'copyedit' },
       { name: 'wording', reviewer: 'wording-editor', reads: ['chapter', 'style', 'habits'], kinds: all, scope: 'chapter', audience: 'first', schemaStage: 'line' },
+      // @tg: implements:: [[openspec:fact-check#Claims against sources]]
+      { name: 'facts', reviewer: 'fact-checker', reads: ['chapter', 'sources'], kinds: ['accuracy', 'citation', 'query'], scope: 'chapter', audience: 'none', schemaStage: 'technical', person: { title: 'Fact checker', help: 'Who compares the claims with their sources; it may be you.' } },
       { name: 'continuity', reviewer: 'continuity-editor', reads: ['all chapters'], kinds: all, scope: 'book', audience: 'none', schemaStage: 'developmental' },
     ] satisfies ReviewEntry[]
   ).map((r) => [r.name, r]),

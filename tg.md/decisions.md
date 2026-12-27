@@ -240,7 +240,7 @@ A scheduler such as Archon may decide when a step runs and call the author when 
 
 The editing release adds what any runner needs and what helps without one: `book next`, exit codes, a lock, no repeated reviews and spending limits. Archon itself waits for [[roadmap#Book factory]].
 
-Archon was read on 2026-12-26, not tried. It fits queues, pauses, schedules and logs. Its approval cannot replace `book approve`, which needs a terminal. Its worktree per run would make parallel chapters collide in the shared history, and its run budget excludes loops and fan-out.
+Archon was read on 2026-12-26 and tried on 2026-12-27, see [[roadmap#Book factory]]. It fits queues, pauses, schedules and logs. Its approval cannot replace `book approve`, which needs a terminal. Its worktree per run would make parallel chapters collide in the shared history, and its run budget excludes loops and fan-out.
 
 Rejected: Archon as a required part, which would tie each book to a fast-changing program; a scheduler and console of our own; and a factory that drafts chapters, since the author's reading is the limit and KDP asks for such text to be declared.
 
@@ -282,4 +282,64 @@ The earlier prototype carried its own `book-types.md` beside the gallery types. 
 
 The guides are Markdown in `docs/`, read on GitHub and rendered into the website by pandoc, so the two cannot disagree.
 
+`docs/write-a-book.md` is the way in: one example chapter from an empty folder to the shops, by hand first and with an agent as an option. It links to the other guides for options and does not repeat them.
+
 Only the home page in `site/` is written by hand. The README stays short and links to the guides. Hand-written HTML guides were rejected as a second copy to keep true, and a site generator as a dependency the tool does not need: pandoc is already required. The mascot is Kit, a friend of Eddie Doc's cat, with an open book as its muzzle.
+
+## A plan is never a gate
+
+The plan of a book is optional: `book next` offers it, `book check` warns about differences, and no gate reads it. A book can be written without one.
+
+- motivated_by:: [[decisions#A workflow chooses reviewers, not gates]]
+
+Rejected: a condition on the first outline gate, which would stop every existing book at its next chapter.
+
+## The plan is one note the author edits
+
+The plan is an outline note that plans the book, in Markdown the author can write by hand. The tool reads it back and creates chapters from it.
+
+- motivated_by:: [[decisions#A stage answers with data]]
+- motivated_by:: [[decisions#The graph and its ontology come from Typed Graph]]
+
+Rejected: a YAML file, which is unpleasant to think in; empty chapter files as the plan; and a new type in the ontology, which adds nothing over `Outline`.
+
+## Book.txt outranks the plan
+
+Applying a plan adds what is missing. It moves chapters only when asked and never deletes, renames or rewrites one.
+
+- motivated_by:: [[decisions#The graph and its ontology come from Typed Graph]]
+
+Rejected: keeping plan and book in step in both directions, where each edit needs a rule for which side wins.
+
+## Proposal facts come from the tool
+
+Contents, promises, bio and state of a book proposal are filled in by code. The agent writes the prose, names its sources and asks for what no note holds.
+
+- motivated_by:: [[decisions#Origin of text is recorded]]
+
+Rejected: web research for competing titles by the agent. A wrong title or number harms the author more than a gap.
+
+## Facts are compared, not looked up
+
+The fact checker gets the notes and sources of a chapter and reports what differs from them or has none. What a model remembers is only a reason to ask.
+
+- motivated_by:: [[decisions#A stage answers with data]]
+
+It is an extra review: no gate needs it. Rejected: web access for the role, which ends the rule that a role reads only what it is given; and more inputs for the technical reviewer, which judges code and explanations.
+
+## The acquisitions editor reads only the offer
+
+It gets the proposal alone, or the plan with the promise and the readers, and answers with a verdict and objections. No gate reads the verdict.
+
+- motivated_by:: [[decisions#A workflow chooses reviewers, not gates]]
+
+A fact that stands in a note and not in the proposal is missing for a publisher too. Rejected: a note in `reviews/`, which belongs to chapters and would enter triage.
+
+## The form of a proposal is a file
+
+A form is Markdown with headings and questions, from the book, the author's config folder or the tool. The tool ships a general one only.
+
+- motivated_by:: [[decisions#Personal first, publishable later]]
+- motivated_by:: [[decisions#Style guides and audiences are configuration]]
+
+Rejected: the sections as part of a publisher in the flows. A proposal comes before the publisher is settled and may go to several.

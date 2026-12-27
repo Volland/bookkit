@@ -115,6 +115,10 @@ export function parseEdges(text: string): Edge[] {
   return out;
 }
 
+/** The file names a note links to, in typed edges and in sentences. */
+export const linkedNames = (text: string): Set<string> =>
+  new Set(lines(parseNote(text).body).flatMap((l) => (l.code ? [] : [...stripInlineCode(l.text).matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1]!.trim().replace(/^.*\//, '').replace(/\.md$/, '')))));
+
 export function edgeLine(name: string, target: string, props: Record<string, unknown> = {}): string {
   const entries = Object.entries(props)
     .filter(([, v]) => v !== undefined && v !== '')

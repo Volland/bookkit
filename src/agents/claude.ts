@@ -27,8 +27,12 @@ interface Reply {
   result?: string;
   structured_output?: unknown;
   total_cost_usd?: number;
-  modelUsage?: Record<string, unknown>;
+  modelUsage?: Record<string, { costUSD?: number }>;
 }
+
+/** Claude Code also asks a small model for side work; the one that answered cost the most. */
+const mainModel = (usage: Reply['modelUsage'] = {}): string | undefined =>
+  Object.entries(usage).sort(([, a], [, b]) => (b.costUSD ?? 0) - (a.costUSD ?? 0))[0]?.[0];
 
 // @tg: implements:: [[openspec:agent-stages#Limited rights]]
 export function askClaude(io: Io, model: string, q: Question): Answer {
@@ -61,7 +65,7 @@ export function askClaude(io: Io, model: string, q: Question): Answer {
         failed = 'the answer is not the data the stage asks for';
       }
     }
-    return { data, failed, cost: typeof reply?.total_cost_usd === 'number' ? reply.total_cost_usd : null, model: Object.keys(reply?.modelUsage ?? {})[0] ?? model };
+    return { data, failed, cost: typeof reply?.total_cost_usd === 'number' ? reply.total_cost_usd : null, model: mainModel(reply?.modelUsage) ?? model };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

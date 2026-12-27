@@ -19,6 +19,6 @@ const add = (path, text) => {
 const FOLDERS = ['agents', 'skills', 'template/Types'];
 for (const tag of process.argv.slice(2)) for (const path of git('ls-tree', '-r', '--name-only', tag, '--', ...FOLDERS).split('\n').filter(Boolean)) add(path, git('show', `${tag}:${path}`));
 // The role files of today are generated in a book and carry their own fingerprint.
-for (const path of git('ls-files', '--', ...FOLDERS.slice(1)).split('\n').filter(Boolean)) add(path, readFileSync(join(root, path), 'utf8'));
+for (const path of git('ls-files', '--cached', '--others', '--exclude-standard', '--', ...FOLDERS.slice(1)).split('\n').filter(Boolean)) add(path, readFileSync(join(root, path), 'utf8'));
 writeFileSync(out, `${JSON.stringify(Object.fromEntries(Object.entries(known).sort(([a], [b]) => (a < b ? -1 : 1))), null, 2)}\n`);
 console.log(`${Object.keys(known).length} files in data/shipped-files.json`);

@@ -12,13 +12,13 @@ for (const f of ['index.html', 'styles.css', 'kit.svg', 'favicon.svg']) copyFile
 
 const links = join(out, 'links.lua');
 writeFileSync(links, 'function Link(a) a.target = a.target:gsub("^([%w-]+)%.md", "%1.html"); return a end\n');
-for (const page of ['leanpub', 'guide', 'workflows', 'how-it-works']) {
+for (const page of ['write-a-book', 'leanpub', 'guide', 'workflows', 'proposal', 'how-it-works']) {
   execFileSync('pandoc', [
     join(root, 'docs', `${page}.md`),
     '--from=gfm', '--to=html5', '--no-highlight',
     `--template=${join(root, 'site', 'page.html')}`,
     `--lua-filter=${links}`,
-    `--metadata=pagetitle:${{ leanpub: 'A Leanpub book in a minute', guide: 'Setup guide', workflows: 'Workflows', 'how-it-works': 'How it works' }[page]}`,
+    `--metadata=pagetitle:${{ 'write-a-book': 'Write a book, step by step', leanpub: 'A Leanpub book in a minute', guide: 'Setup guide', workflows: 'Workflows', proposal: 'A book proposal', 'how-it-works': 'How it works' }[page]}`,
     '-o', join(out, `${page}.html`),
   ]);
 }

@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first five are shipped, the next three are proposed, and the others wait for their start condition.
+The order of releases and the ideas that wait. The first six, book planning and critical readers are shipped, two are proposed, and the others wait for their start condition.
 
 ## Foundation release
 
@@ -40,21 +40,33 @@ The type decides stages, reviews, chapter gates and instructions; the publisher 
 
 ## Manning manuscript release
 
-Opens the author's real Manning book in the tool, with AsciiDoc chapters that stay free of tool data. Release 0.4.0, proposed in `openspec/changes/manning-manuscript/`, not built yet.
+Opens the author's real Manning book in the tool, with AsciiDoc chapters that stay free of tool data. Release 0.5.0, proposed in `openspec/changes/manning-manuscript/`, not built yet.
 
 It comes after the book flows release. `book adopt` is tried on a copy first. Files for editors are still made outside the tool.
 
 ## Manning rounds release
 
-Takes a Manning book through rounds with several people until it is published. Release 0.5.0, proposed in `openspec/changes/manning-rounds/`, not built yet.
+Takes a Manning book through rounds with several people until it is published. Release 0.6.0, proposed in `openspec/changes/manning-rounds/`, not built yet.
 
 The development editor reads the first draft, the closing round answers every mark, the whole manuscript is read before acceptance, and copyedits and proofs leave chapters final. Its book stage accepted has to be in the `techbook` ontology of Typed Graph first, see [[decisions#The graph and its ontology come from Typed Graph]].
+
+## Book planning release
+
+Plans the chapters of a book before they are written, gives outlines and drafts the plan, and writes a proposal for a publisher. Shipped in 0.4.0 from `openspec/changes/book-planning/`; the trial on a real book is open.
+
+A plan is optional and no gate asks for it. Forms of publishers stay private files of the author, see [[constraints#Publisher guidance is not redistributed]].
+
+## Critical readers release
+
+Adds a fact checker for chapters and an acquisitions editor for the plan and the proposal. Shipped in 0.4.0 from `openspec/changes/critical-readers/`; the review of a real proposal is open.
+
+It builds on the book planning release. See [[decisions#Facts are compared, not looked up]] and [[decisions#The acquisitions editor reads only the offer]].
 
 ## More book types
 
 Nonfiction and then fiction, each as a new book type. Notes only: each starts when the author has a real book of that kind to try it on.
 
-- **Nonfiction:** close to technical. A fact check takes the place of the technical review, and claims need sources.
+- **Nonfiction:** close to technical. The fact check, already an extra review, takes the place of the technical review, and claims need sources.
 - **Fiction:** characters, world rules, timeline and plot threads as notes; a story edit and a continuity review of the full draft. Its main gates belong to the whole book, which the Manning rounds release tries first.
 - **Packt:** a third publisher, with Word files and tracked changes as the format of the round.
 
@@ -71,6 +83,10 @@ It rests on [[decisions#Outside runners sit on top of the tool]].
 - A pause, a `book approve` in a terminal and a gate check after it.
 - A run in the live checkout, one chapter at a time, with `worktree` switched off.
 - A pause of several days for an outside editor, with a restart of the machine in between.
+
+**Tried on 2026-12-27** with Archon 0.20.2, a throwaway book and a stand-in for the agent. Pause, decision in a terminal and check afterwards work, and a false answer does not move the book. A paused run holds the live checkout, so a second chapter waits unless the workflow sets `mutates_checkout: false`. Archon 0.20 replaced approval gates with attention waits. The pause of several days is still untried.
+
+The research in `research/book-factory.md` proposes a command of our own, `book work`, before any Archon pack. Not decided yet.
 
 **Capabilities to specify:**
 

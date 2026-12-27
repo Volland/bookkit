@@ -6,7 +6,7 @@ import type { Command } from './cli.js';
 import { requireConfig } from './config.js';
 import { BookError, EXIT, requireAuthor, type Io } from './io.js';
 import { parseNote, setFront } from './markdown.js';
-import { read, requireFile, write } from './project.js';
+import { BOOK_TXT, read, requireFile, write } from './project.js';
 import { mergeStyles } from './profiles.js';
 import { formatOf } from './formats/index.js';
 import { record } from './history.js';
@@ -24,7 +24,11 @@ import { report } from './review/report.js';
 import { importComments } from './review/import.js';
 import { originOf, ORIGINS } from './review/store.js';
 import { receive, reply, send } from './external/exchange.js';
-import { draftStage } from './drafting.js';
+import { draftStage, outlineStage, takeOutline } from './drafting.js';
+import { PLAN } from './plan.js';
+import { applyPlan, checkPlan, planInputs, problemLine, proposePlan, takePlan } from './planning.js';
+import { reviewOffer, type Objections } from './acquisitions.js';
+import { buildProposal, proposalProblems, writeProposal } from './proposal.js';
 import { decideLesson, lessons, promptsWith, teachLesson } from './lessons.js';
 import { instructions, rolesOf, syncRoles } from './agents/roles.js';
 import { nextSteps, renderSteps, type Actor } from './next.js';
@@ -55,6 +59,8 @@ const list = (v: string | boolean | undefined): string[] | undefined => (typeof 
 const usedNotes = (used: string[], ref: string): string =>
   used.length ? `used ${used.join(', ')}` : `no note or source was used: link one to the chapter with a [[manuscript/${ref}]] link`;
 
+const noPlan = (planned: boolean): string[] => (planned ? [] : ['no approved plan was used; `book plan` makes one']);
+
 const built = (io: Io, list: Built[]): number =>
   print(io, list.flatMap((b) => [`${b.format}: ${b.file}${b.problems.length ? '' : ' (checks pass)'}`, ...b.problems.map((p) => `  ! ${p}`)]), list.some((b) => b.problems.length) ? EXIT.problem : EXIT.ok);
 
@@ -80,6 +86,16 @@ function wording(root: string, io: Io, ref: string, baseline: boolean): number {
   out.push(w.ok ? 'ok' : 'the wording check fails');
   return print(io, out, w.ok ? EXIT.ok : EXIT.problem);
 }
+
+const objectionLines = (r: Objections): string[] =>
+  r.skipped
+    ? [`a current review of this text exists: ${r.path}, "${r.verdict}" (--again runs it anyway)`]
+    : [
+        `${r.verdict}${r.reason ? `: ${r.reason}` : ''}`,
+        ...r.objections.map((x) => `${x.weight}: ${x.objection}${x.question ? ` ${x.question}` : ''}`),
+        ...(r.dropped ? [`${r.dropped} dropped because the quote is not in the text`] : []),
+        r.beside ? `you changed the last report, so the new one is beside it: ${r.path}` : `written to ${r.path}`,
+      ];
 
 export const EDITING_COMMANDS: Record<string, Command> = {
   review: {
@@ -107,13 +123,14 @@ export const EDITING_COMMANDS: Record<string, Command> = {
         throw new BookError(`${standIns.length ? `the ${role} review by an agent is ${standIns.join(', then ')}` : `no agent does the ${role} review`}. For a person, add --by <name>`);
       }
       const done = agentReview(root, io, role, ref, { config, budget: newBudget(), again: a.flags.again === true, reader: str(a.flags.reader), dryRun: a.flags['dry-run'] === true });
-      return print(io, done.map((r) =>
+      return print(io, done.flatMap((r) => [
         r.input
           ? `the ${role} review would read ${r.input.characters} characters: ${r.input.files.join(', ')}; nothing ran`
           : r.skipped
           ? `a current ${role} review of this text exists: ${r.path}${r.older ? '; it used earlier instructions of the role' : ''} (--again runs it anyway)`
           : `${r.path}: ${r.findings} finding(s)${r.dropped ? `, ${r.dropped} dropped because the quote is not in the text` : ''}${r.rejected ? `, ${r.rejected} you rejected before` : ''}${r.cost === null ? '' : `, $${r.cost.toFixed(2)}`}`,
-      ));
+        ...(r.unsourced ? ['no note or source belongs to this chapter: cite one, or link a note to the chapter, so its claims can be compared'] : []),
+      ]));
     },
   },
   // @tg: implements:: [[openspec:role-instructions#Show the instructions]]
@@ -405,24 +422,101 @@ export const EDITING_COMMANDS: Record<string, Command> = {
       return EXIT.ok;
     },
   },
-  outline: {
-    usage: 'outline <chapter>',
-    help: 'an agent proposes an outline from your notes',
+  plan: {
+    usage: 'plan [--about "<request>"] [--dry-run] | plan --check | plan --take | plan --apply [--order] | plan --review [--again]',
+    help: 'an agent proposes the parts and chapters; check the plan, take a new one, create its chapters, hear objections to it',
+    values: ['about'],
+    switches: ['dry-run', 'check', 'take', 'apply', 'order', 'review', 'again'],
     pinned: true,
     lock: false,
     run(a, io, root) {
-      const r = draftStage(root, io, 'outline', need(a.positional[0], this.usage));
-      return print(io, [usedNotes(r.used, a.positional[0]!), `proposed in ${r.path}; change it, then \`book approve\``, ...r.questions.map((q) => `question: ${q}`)]);
+      const modes = ['dry-run', 'check', 'take', 'apply', 'review'].filter((m) => a.flags[m]);
+      if (modes.length > 1 || (a.flags.order && !a.flags.apply) || (a.flags.again && !a.flags.review) || (a.flags.about !== undefined && modes.some((m) => m !== 'dry-run')) || a.positional.length) throw new BookError(`usage: book ${this.usage}`);
+      if (a.flags.review) return print(io, objectionLines(reviewOffer(root, io, 'plan', { again: a.flags.again === true })));
+      if (a.flags['dry-run']) return print(io, [`the plan role would read: ${planInputs(root).join(', ')}; nothing ran`]);
+      if (a.flags.check) {
+        const problems = checkPlan(root);
+        return print(io, problems.length ? problems.map(problemLine) : ['ok'], problems.some((p) => p.level === 'error') ? EXIT.problem : EXIT.ok);
+      }
+      if (a.flags.take) {
+        takePlan(root, io);
+        return print(io, [`${PLAN} is the new plan; read it, then \`book approve --plan\``]);
+      }
+      if (a.flags.apply) {
+        const done = applyPlan(root, io, { order: a.flags.order === true });
+        const order = done.differences.some((d) => d.file === BOOK_TXT) ? ['`book plan --apply --order` puts the planned files into the order of the plan'] : [];
+        return print(io, [...(done.created.length ? done.created.map((p) => `created ${p}`) : ['nothing to create']), ...done.differences.map((d) => `differs: ${d.file}  ${d.message}`), ...order]);
+      }
+      const r = proposePlan(root, io, str(a.flags.about));
+      return print(io, [
+        r.used.length ? `used ${r.used.join(', ')}` : 'no note or source was used: link one to the book with a [[manuscript/book]] link, or mark it as an Idea',
+        ...(r.changes ? [`${PLAN} is unchanged; the new plan is in ${r.path}`, ...(r.changes.length ? r.changes : ['it changes no chapter']), '`book plan --take` puts it in place'] : [`proposed in ${r.path}; change it, then \`book approve --plan\``]),
+        ...r.problems.map((p) => `${p.level === 'error' ? '✗' : '!'} ${p.message}`),
+        ...r.questions.map((q) => `question: ${q}`),
+      ]);
+    },
+  },
+  proposal: {
+    usage: 'proposal [--form <name>] [--section "<heading>"] | proposal --check | proposal --build [--pdf] [--samples <chapter>,<chapter>] | proposal --review [--again]',
+    help: 'write the proposal for a publisher after a form, check it, make its files, hear objections to it',
+    values: ['form', 'section', 'samples'],
+    switches: ['check', 'build', 'pdf', 'review', 'again'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      const { check, build, review } = a.flags;
+      if ([check, build, review].filter(Boolean).length > 1 || (a.flags.again && !review) || (review && a.flags.form !== undefined) || (!build && (a.flags.pdf || a.flags.samples !== undefined)) || ((check || build || review) && a.flags.section !== undefined) || a.positional.length) throw new BookError(`usage: book ${this.usage}`);
+      if (review) return print(io, objectionLines(reviewOffer(root, io, 'proposal', { again: a.flags.again === true })));
+      const form = str(a.flags.form);
+      if (check) {
+        const problems = proposalProblems(root, io, form);
+        return print(io, problems.length ? problems.map((p) => `✗ ${p}`) : ['ok'], problems.length ? EXIT.problem : EXIT.ok);
+      }
+      if (build) {
+        const r = withLock(root, io, 'book proposal --build', () => buildProposal(root, io, { pdf: a.flags.pdf === true, samples: list(a.flags.samples), form }));
+        return print(io, [...r.files.map((f) => `made ${f}`), ...(r.generated ? ['The proposal holds text generated by AI; a publisher may ask you about it.'] : []), 'Sending it is yours to do.']);
+      }
+      const r = writeProposal(root, io, { form, section: str(a.flags.section) });
+      return print(io, [
+        `after ${r.form}`,
+        ...r.sections.map((s) => `${s.heading}: ${s.sources.length ? `used ${s.sources.join(', ')}` : 'names no source'}`),
+        r.beside ? `you changed the proposal, so the new text is beside it: ${r.path}` : `written to ${r.path}`,
+        ...r.questions.map((q) => `question (${q.heading}): ${q.text}`),
+      ]);
+    },
+  },
+  outline: {
+    usage: 'outline <chapter> [--about "<request>"] | outline <chapter> --take',
+    help: 'an agent proposes an outline from your notes and the plan, or revises the present one',
+    values: ['about'],
+    switches: ['take'],
+    pinned: true,
+    lock: false,
+    run(a, io, root) {
+      const ref = need(a.positional[0], this.usage);
+      if (a.flags.take) {
+        if (a.flags.about !== undefined) throw new BookError(`usage: book ${this.usage}`);
+        return print(io, [`${takeOutline(root, io, ref)} is the new outline; read it, then \`book approve\``]);
+      }
+      const r = outlineStage(root, io, ref, { about: str(a.flags.about) });
+      return print(io, [
+        usedNotes(r.used, ref),
+        ...noPlan(r.planned),
+        r.kept ? `${r.kept} is unchanged; the new outline is in ${r.path}, and \`book outline ${ref} --take\` puts it in place` : `proposed in ${r.path}; change it, then \`book approve\``,
+        ...r.questions.map((q) => `question: ${q}`),
+      ]);
     },
   },
   draft: {
-    usage: 'draft <chapter>',
-    help: 'an agent drafts an empty chapter after its outline, marking every gap',
+    usage: 'draft <chapter> [--section "<heading>"]',
+    help: 'an agent drafts an empty chapter or one section after the outline, marking every gap',
+    values: ['section'],
     pinned: true,
     lock: false,
     run(a, io, root) {
-      const r = draftStage(root, io, 'draft', need(a.positional[0], this.usage));
-      return print(io, [usedNotes(r.used, a.positional[0]!), `drafted ${r.path}; the chapter is now recorded as AI-generated`, ...r.questions.map((q) => `question: ${q}`)]);
+      const ref = need(a.positional[0], this.usage);
+      const r = draftStage(root, io, ref, { section: str(a.flags.section) });
+      return print(io, [usedNotes(r.used, ref), ...noPlan(r.planned), `drafted ${r.path}; the chapter is now recorded as AI-generated`, ...r.questions.map((q) => `question: ${q}`)]);
     },
   },
   origin: {

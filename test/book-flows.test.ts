@@ -183,15 +183,15 @@ describe('a technical, self-published book', () => {
     const flow = JSON.parse((await ok(b.run('flow', '--json'))).out) as { chapter: { stage: string }[]; reviews: { name: string }[]; extra: string[] };
     expect(flow.chapter.map((s) => s.stage)).toEqual(['idea', 'outline', 'draft', 'alpha', 'beta', 'editorial', 'final']);
     expect(flow.reviews.map((r) => r.name)).toEqual(['technical', 'beta', 'editorial']);
-    expect(flow.extra).toEqual(['development', 'clarity', 'copy', 'wording', 'continuity']);
+    expect(flow.extra).toEqual(['development', 'clarity', 'copy', 'wording', 'continuity', 'facts']);
   });
 
   // @tg: verifies:: [[openspec:book-flows#Main and extra reviews#Review the type does not have]]
   it('refuses a review of another type', async () => {
     const b = await newBook();
-    const r = await b.run('review', CH, '--as', 'facts', '--by', 'Ann');
+    const r = await b.run('review', CH, '--as', 'closing', '--by', 'Ann');
     expect(r.code).not.toBe(0);
-    expect(r.out).toContain('technical, beta, editorial, development, clarity, copy, wording, continuity');
+    expect(r.out).toContain('technical, beta, editorial, development, clarity, copy, wording, continuity, facts');
   });
 
   // @tg: verifies:: [[openspec:book-flows#What a publisher decides#Self-published book]]

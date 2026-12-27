@@ -51,7 +51,7 @@ describe('one defect per code', () => {
 describe('status', () => {
   it('looks like this for a new book', async () => {
     const b = await newBook();
-    expect((await ok(b.run('status'))).out).toMatchSnapshot();
+    expect((await ok(b.run('status'))).out.replace(/\d{4}-\d\d-\d\d/g, '<date>')).toMatchSnapshot();
   });
 });
 

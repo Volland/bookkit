@@ -1,5 +1,7 @@
 # Workflows
 
+New here? Start with [write a book, step by step](write-a-book.md). This page has every option.
+
 A workflow says who does the technical, beta and editorial reviews. No workflow removes a review.
 
 It is one of three choices that make up the way of a book:
@@ -22,6 +24,38 @@ There is one type and one publisher so far, so `book new` does not ask for them.
 | `assisted-editor` | agent | agent | outside editor | Claude Code and Eddie Doc |
 
 Pick it in `book new`, or change it later with `book setup`. A single review can also differ from its workflow (`book setup workflow`). Where the workflow names a person, a review by an agent does not count.
+
+## Plan the book
+
+A plan is a list of the parts and chapters before they are written. It is optional: no gate asks for it, and you can write every chapter without one.
+
+```bash
+book plan                                          # an agent proposes it, in notes/outlines/book-plan.md
+book plan --about "split part 2, it is too long"   # a new plan beside the present one
+book plan --take                                   # put the new one in place
+book plan --check                                  # missing promises, chapters that build on later ones
+book plan --review                                 # objections of an acquisitions editor, in proposal/
+book approve --plan                                # yours only
+book plan --apply                                  # creates the chapters that do not exist yet
+```
+
+You can also write the plan yourself, with or without an agent program:
+
+```markdown
+## part1: Foundations
+
+### ch01: Why queues fail
+
+- promise: The reader can name the three ways a queue loses work.
+- builds on:
+- introduces: at-least-once delivery, dead letter
+
+Opens the book because every later chapter repairs one of these failures.
+```
+
+- The agent reads your ideas, claims and book seeds, and every note that links to `[[manuscript/book]]` or a chapter. `book plan --dry-run` lists the files before anything runs.
+- Applying a plan never deletes, renames or rewrites a chapter. `Book.txt` stays the reading order. `book plan --apply --order` moves chapters to where the plan has them.
+- With an approved plan, `book check` warns where the book differs from it.
 
 ## The path of a chapter
 
@@ -54,8 +88,11 @@ book advance queues                        # to beta
 book review queues --as beta --by "Ann"
 book review queues --as beta --by "Ann" --finish
 book triage queues                         # accept, reject or defer each finding
-book apply queues
+# change the text yourself, then settle each accepted finding
+book triage queues --done <finding>
 ```
+
+`book apply queues` can make the small changes instead, but it runs an agent.
 
 If the text changes after a review, the review is out of date. Read the change and run `book confirm <review> --reason "why it still holds"`, or ask for the review again.
 
@@ -63,7 +100,7 @@ If the text changes after a review, the review is out of date. Read the change a
 
 ```bash
 book review queues --as technical --dry-run   # what the agent would read; nothing runs
-book review queues --as technical             # also beta, development, clarity, copy, wording
+book review queues --as technical             # also beta, development, clarity, copy, wording, facts
 book triage queues                            # you decide
 book apply queues                             # typos, and the wording changes you accepted
 book undo queues <finding>                    # reverses one change
@@ -74,18 +111,24 @@ book improve queues                           # review, apply, check, until your
 - `book apply` changes typos on its own, wording only once you accept it (or with `--auto wording`), and never structure or facts.
 - Spending stops at the limits in `book.config.yaml`; `book status` shows the month's cost.
 - `book review --book --as continuity` reads the whole book at once.
+- `book review queues --as facts` compares claims with the notes the chapter cites or that link to it. It reads no PDF and no web page, so no finding means that nothing disagrees with your notes, not that the chapter is right. After you change a note, run it with `--again`.
 
 An agent can also help before there is text:
 
 ```bash
 book outline queues    # proposed in notes/outlines/, then `book approve queues`
-book draft queues      # only into an empty chapter in draft
+book outline queues --about "start with the failure"   # a new outline beside the present one
+book outline queues --take                             # put it in place
+book draft queues      # the whole chapter, only while it is empty
+book draft queues --section "Backpressure"             # one section of the outline without text
 book origin queues     # who wrote the text
 ```
 
+Both read the approved plan and the outlines of the chapters around this one, so they do not repeat them. Each section of an outline names the notes it rests on, or asks you a question.
+
 A draft marks what only you know with `TODO(author):` instead of inventing it, and a chapter with a TODO cannot reach alpha.
 
-Inside Claude Code, in the book folder, the same stages are the skills `/book-review`, `/book-improve`, `/book-outline`, `/book-draft` and `/book-next`.
+Inside Claude Code, in the book folder, the same stages are the skills `/book-plan`, `/book-outline`, `/book-draft`, `/book-review`, `/book-fact-check`, `/book-improve`, `/book-proposal`, `/book-acquisitions` and `/book-next`.
 
 ### Models: Claude, local or both
 

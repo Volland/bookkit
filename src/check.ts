@@ -16,6 +16,7 @@ import { programList } from './build/programs.js';
 import { validIsbn } from './build/copyright.js';
 import { roleWarnings } from './agents/roles.js';
 import { figureFindings } from './diagrams/figures.js';
+import { approvedPlan, differences } from './plan.js';
 
 export interface Finding {
   level: 'error' | 'warn';
@@ -164,6 +165,10 @@ function configuredChecks(root: string, io: Io, config: Config, files: BookFile[
   if (!bookStages(flowOf(config).publisher).includes(stage)) error('unknown-stage', BOOK_NOTE, `the book stage ${stage} is not one of the publisher ${flowOf(config).publisher.name}: ${bookStages(flowOf(config).publisher).join(', ')}`);
   const recordedBook = recordedStage(root, 'book');
   if (recordedBook && recordedBook !== stage) error('stage-edited', BOOK_NOTE, `the book stage says ${stage} and the recorded stage is ${recordedBook}`);
+
+  // @tg: implements:: [[openspec:book-plan#Book and plan drift apart]]
+  const plan = approvedPlan(root);
+  for (const d of plan ? differences(root, plan) : []) warn('plan', d.file, d.message);
 
   for (const p of programList(io, config).missing) warn('program', 'book.config.yaml', `${p.name} is not installed and the current choices need it: ${p.install}`);
   for (const extra of extraChecks) out.push(...extra(root, io, config, files));

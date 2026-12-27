@@ -17,9 +17,15 @@ const TEXT = 'A queue keeps work until a worker is ready.\n\nThe worker takes on
 const plain = (b: Book, text: string): string =>
   text.replaceAll(b.dir, '<book>').replace(/\d{4}-\d\d-\d\d(T[\d:.]+Z)?/g, '<date>').replace(/\/(private\/)?(var|tmp)\/\S+/g, '<temp>');
 
+/** Since the book has a plan, `book next` also offers one in a new book with agents. Nothing else may differ. */
+const withoutPlan = (text: string): string =>
+  text
+    .replace(/,?\n {4}\{\n(?: {6}.*\n)*? {6}"command": "book plan",\n(?: {6}.*\n)*? {4}\}/g, '')
+    .replace(/^ {2}book {2}agent \(optional\): book plan .*\n/gm, '');
+
 const show = async (b: Book, ...argv: string[]): Promise<string> => {
   const r = await b.run(...argv);
-  return plain(b, `$ book ${argv.join(' ')}\n${r.out}\nexit ${r.code}`);
+  return withoutPlan(plain(b, `$ book ${argv.join(' ')}\n${r.out}\nexit ${r.code}`));
 };
 
 /** Set a stage as if the file had come there. */
@@ -121,10 +127,13 @@ describe('steps and gates of 0.2.0', () => {
   }, 120_000);
 });
 
+/** New since, or told about the plan of the book. */
+const LATER = ['plan', 'proposal', 'outline', 'draft', 'facts', 'acquisitions'];
+
 describe('roles of 0.2.0', () => {
   it('are told the same without layers', async () => {
     const b = await newBook();
-    expect(Object.fromEntries(ROLES.map((r) => { const { text, model } = instructions(b.dir, r); return [r, { model, text }]; }))).toMatchSnapshot();
+    expect(Object.fromEntries(ROLES.filter((r) => !LATER.includes(r)).map((r) => { const { text, model } = instructions(b.dir, r); return [r, { model, text }]; }))).toMatchSnapshot();
   });
 });
 

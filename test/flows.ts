@@ -142,11 +142,15 @@ export function withFlows(more: { publishers?: Publisher[]; types?: BookType[] }
   const publishers = [press, ...(more.publishers ?? [])];
   for (const t of types) TYPES[t.name] = t;
   for (const p of publishers) PUBLISHERS[p.name] = p;
+  const shipped = { ...REVIEWS };
   for (const [name, r] of Object.entries(reviews)) REVIEWS[name] = entry(name, r);
   return () => {
     for (const t of types) delete TYPES[t.name];
     for (const p of publishers) delete PUBLISHERS[p.name];
-    for (const name of Object.keys(reviews)) delete REVIEWS[name];
+    for (const name of Object.keys(reviews)) {
+      if (shipped[name]) REVIEWS[name] = shipped[name];
+      else delete REVIEWS[name];
+    }
   };
 }
 

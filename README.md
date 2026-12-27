@@ -8,15 +8,17 @@
 
 `book` creates, checks, tracks and builds a technical book. You write Markua in `manuscript/`. The tool keeps the notes and reviews in one typed graph, moves chapters through gates, and builds the KDP paperback, a screen PDF, an EPUB and the Leanpub manuscript.
 
-Agents can review, propose an outline or draft an empty chapter. They mark what only you know with `TODO(author):` instead of inventing it, and the tool records which chapters hold AI text. It never posts, sends or uploads anything.
+Agents can plan the chapters, propose an outline, draft a chapter or a section, and review. They mark what only you know with `TODO(author):` instead of inventing it, and the tool records which chapters hold AI text. It never posts, sends or uploads anything.
 
 Kit, the cat above, is a friend of [Eddie](https://github.com/Volland/eddie-doc), the cat of Eddie Doc.
 
 ## Guides
 
+- [Write a book, step by step](docs/write-a-book.md): from an empty folder to the shops, with one example chapter.
 - [A Leanpub book in a minute](docs/leanpub.md): the shortest way to files you can upload.
 - [Setup guide](docs/guide.md): install, create a book, answer the questions, write the first chapter.
 - [Workflows](docs/workflows.md): manual, assisted and outside editor, figures, covers and selling.
+- [A book proposal](docs/proposal.md): offer the book to a publisher, after its form or a general one.
 - [How it works](docs/how-it-works.md): the graph, gates, approvals, agents and outputs.
 
 ## Quick start
@@ -53,6 +55,7 @@ A chapter goes **idea → outline → draft → alpha → beta → editorial →
 | Write | `add`, `sync`, `check`, `build`, `trace`, `style` |
 | Move on | `flow`, `status`, `next`, `advance`, `approve`, `back`, `correct`, `confirm`, `history` |
 | Review | `review`, `triage`, `apply`, `undo`, `improve`, `report`, `wording`, `lesson` |
+| Plan and pitch | `plan`, `proposal` |
 | Draft with help | `outline`, `draft`, `origin` |
 | Choose models and rules | `agents`, `prompt` |
 | Outside editor | `send`, `receive`, `reply` |
