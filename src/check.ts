@@ -108,7 +108,7 @@ function configuredChecks(root: string, io: Io, config: Config, files: BookFile[
   const { audiences, errors } = loadAudiences(root, config.audiences);
   for (const message of errors) error('audience', 'book.config.yaml', message);
   if (!config.answered.includes('reader') && config.audiences.some((a) => SAMPLE_AUDIENCES.includes(a))) {
-    warn('sample-reader', 'book.config.yaml', 'the main reader is a sample of the tool; change it or confirm it with `book setup`');
+    warn('sample-reader', 'book.config.yaml', 'the main reader is a sample of the tool; describe yours with `book interview reader`, or confirm it with `book setup`');
   }
   for (const name of config.audiences) {
     if (findAudience(root, name)?.startsWith(root) === false) warn('audience-outside', 'book.config.yaml', `audiences/${name}.md is not in the book, so the graph does not hold it`);

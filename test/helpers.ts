@@ -52,6 +52,8 @@ export function fakeIo(o: FakeOptions = {}): Fake {
       io.asked.push(q);
       const a = io.answers.shift();
       if (a !== undefined) return a;
+      // Offered after every new book; no test starts an agent by accident.
+      if (q.startsWith('Be interviewed')) return '';
       if (/\[y\/N\]/.test(q)) return 'y';
       throw new Error(`no answer for: ${q}`);
     },

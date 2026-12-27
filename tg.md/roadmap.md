@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first six, book planning and critical readers are shipped, two are proposed, and the others wait for their start condition.
+The order of releases and the ideas that wait. The first six, book planning, critical readers and the author interview are shipped, two are proposed, and the others wait for their start condition.
 
 ## Foundation release
 
@@ -40,13 +40,13 @@ The type decides stages, reviews, chapter gates and instructions; the publisher 
 
 ## Manning manuscript release
 
-Opens the author's real Manning book in the tool, with AsciiDoc chapters that stay free of tool data. Release 0.5.0, proposed in `openspec/changes/manning-manuscript/`, not built yet.
+Opens the author's real Manning book in the tool, with AsciiDoc chapters that stay free of tool data. Not numbered yet, proposed in `openspec/changes/manning-manuscript/`, not built yet.
 
 It comes after the book flows release. `book adopt` is tried on a copy first. Files for editors are still made outside the tool.
 
 ## Manning rounds release
 
-Takes a Manning book through rounds with several people until it is published. Release 0.6.0, proposed in `openspec/changes/manning-rounds/`, not built yet.
+Takes a Manning book through rounds with several people until it is published. Not numbered yet, proposed in `openspec/changes/manning-rounds/`, not built yet.
 
 The development editor reads the first draft, the closing round answers every mark, the whole manuscript is read before acceptance, and copyedits and proofs leave chapters final. Its book stage accepted has to be in the `techbook` ontology of Typed Graph first, see [[decisions#The graph and its ontology come from Typed Graph]].
 
@@ -61,6 +61,12 @@ A plan is optional and no gate asks for it. Forms of publishers stay private fil
 Adds a fact checker for chapters and an acquisitions editor for the plan and the proposal. Shipped in 0.4.0 from `openspec/changes/critical-readers/`; the review of a real proposal is open.
 
 It builds on the book planning release. See [[decisions#Facts are compared, not looked up]] and [[decisions#The acquisitions editor reads only the offer]].
+
+## Author interview release
+
+Adds `book interview`, which asks the author about the book, its reader and the style, and a guide to both files. Shipped in 0.5.0 from `openspec/changes/author-interview/`.
+
+See [[author-interview]] and [[decisions#The author is interviewed, not surveyed]].
 
 ## More book types
 

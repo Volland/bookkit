@@ -110,7 +110,7 @@ You write Markua, the Leanpub flavor of Markdown.
 
 | You see | What to do |
 |---|---|
-| `sample-reader` warning | the main reader is still the sample; edit it or confirm it with `book setup` |
+| `sample-reader` warning | the main reader is still the sample; describe yours with `book interview reader`, or confirm it with `book setup` |
 | `program: ... is not installed` | install it, or change the choice that needs it with `book setup` |
 | `no promise` | fill in `promise` in the chapter's front matter |
 | a command waits for a person | run it yourself in a terminal; approvals are never accepted from a script |

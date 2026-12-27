@@ -25,6 +25,14 @@ There is one type and one publisher so far, so `book new` does not ask for them.
 
 Pick it in `book new`, or change it later with `book setup`. A single review can also differ from its workflow (`book setup workflow`). Where the workflow names a person, a review by an agent does not count.
 
+## Be interviewed first
+
+```bash
+book interview book     # or: reader, style
+```
+
+An agent asks one question at a time and turns your answers into the promise, an audience or a style guide. The plan and the proposal read what you said. See [your reader and your style](reader-and-style.md).
+
 ## Plan the book
 
 A plan is a list of the parts and chapters before they are written. It is optional: no gate asks for it, and you can write every chapter without one.
@@ -128,7 +136,7 @@ Both read the approved plan and the outlines of the chapters around this one, so
 
 A draft marks what only you know with `TODO(author):` instead of inventing it, and a chapter with a TODO cannot reach alpha.
 
-Inside Claude Code, in the book folder, the same stages are the skills `/book-plan`, `/book-outline`, `/book-draft`, `/book-review`, `/book-fact-check`, `/book-improve`, `/book-proposal`, `/book-acquisitions` and `/book-next`.
+Inside Claude Code, in the book folder, the same stages are the skills `/book-interview`, `/book-plan`, `/book-outline`, `/book-draft`, `/book-review`, `/book-fact-check`, `/book-improve`, `/book-proposal`, `/book-acquisitions` and `/book-next`.
 
 ### Models: Claude, local or both
 
@@ -210,7 +218,7 @@ book wording queues             # habits that read as machine-written, with thei
 book wording queues --baseline  # your own values, to calibrate the limits
 ```
 
-Blockers fail the check at any count; densities are per 1000 words against the limit of your style guides. Words you want banned go in the `banned:` list of a style file of your own.
+Blockers fail the check at any count; densities are per 1000 words against the limit of your style guides. Words you want banned go in the `banned:` list of [a style file of your own](reader-and-style.md#write-a-style-guide-by-hand).
 
 ## Figures
 

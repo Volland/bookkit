@@ -50,7 +50,7 @@ const SEEDS = ['Idea', 'Claim', 'BookSeed'];
 
 /** Notes that belong to the book: linked to it or a chapter, or marked as something it grows from. */
 // @tg: implements:: [[openspec:book-plan#Material of a plan]]
-function material(root: string): Input[] {
+export function material(root: string): Input[] {
   const targets = new Set(['book', ...bookFiles(root).map((f) => f.id)]);
   return ['notes', 'resources', 'papers']
     .flatMap((dir) => walk(root, dir, '.md'))

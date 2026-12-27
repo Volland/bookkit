@@ -28,6 +28,7 @@ import { draftStage, outlineStage, takeOutline } from './drafting.js';
 import { PLAN } from './plan.js';
 import { applyPlan, checkPlan, planInputs, problemLine, proposePlan, takePlan } from './planning.js';
 import { reviewOffer, type Objections } from './acquisitions.js';
+import { answerQuestion, finishInterview, holdInterview, interviewPath, nextQuestion, questionLines, resultLines, takeResult, TOPICS, type Topic } from './interview.js';
 import { buildProposal, proposalProblems, writeProposal } from './proposal.js';
 import { decideLesson, lessons, promptsWith, teachLesson } from './lessons.js';
 import { instructions, rolesOf, syncRoles } from './agents/roles.js';
@@ -420,6 +421,29 @@ export const EDITING_COMMANDS: Record<string, Command> = {
       if (a.flags.json) io.out(JSON.stringify({ version: 1, steps }, null, 2));
       else print(io, renderSteps(steps));
       return EXIT.ok;
+    },
+  },
+  interview: {
+    usage: 'interview <book|reader|style> [--from <file>] [--again] | interview <topic> --answer "<words>" | --skip | --finish | --take',
+    help: 'an agent asks you about the book, its reader or your style, and writes the promise, the audience or the style guide',
+    values: ['from', 'answer'],
+    switches: ['again', 'skip', 'finish', 'take'],
+    pinned: true,
+    lock: false,
+    async run(a, io, root) {
+      const topic = need(a.positional[0], this.usage) as Topic;
+      const modes = [a.flags.answer !== undefined, a.flags.skip, a.flags.finish, a.flags.take].filter(Boolean).length;
+      if (!TOPICS.includes(topic) || a.positional.length > 1 || modes > 1 || (modes && (a.flags.again || a.flags.from !== undefined))) throw new BookError(`usage: book ${this.usage}`);
+      if (a.flags.take) return print(io, [takeResult(root, io, topic)]);
+      if (a.flags.finish) return print(io, resultLines(topic, finishInterview(root, io, topic)));
+      if (a.flags.answer !== undefined || a.flags.skip) answerQuestion(root, io, topic, a.flags.skip ? null : str(a.flags.answer)!);
+      const o = { from: str(a.flags.from), again: a.flags.again === true };
+      if (io.interactive && !modes) {
+        await holdInterview(root, io, topic, o);
+        return EXIT.ok;
+      }
+      const q = nextQuestion(root, io, topic, o);
+      return print(io, q ? questionLines(q) : [`no more questions; the answers are in ${interviewPath(topic)}. \`book interview ${topic} --finish\` writes the result, --again asks further`]);
     },
   },
   plan: {

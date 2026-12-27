@@ -28,7 +28,7 @@ book new my-book
 cd my-book
 ```
 
-It asks for a title, your name, the main reader, the shops and who reviews. Press Enter to keep a default, and type `yes` at the end to write the files. You can change every answer later with `book setup`.
+It asks for a title, your name, the main reader, the shops and who reviews. Press Enter to keep a default, and type `yes` at the end to write the files. You can change every answer later with `book setup`. With Claude Code installed, it then offers to [interview you](reader-and-style.md) about the book and its reader; Enter leaves that for later.
 
 The question about the workflow decides who reviews:
 
@@ -49,6 +49,8 @@ The folder is already a git repository. Commit now, and again after each step yo
 ## 2. Describe the reader
 
 Open `audiences/software-engineers.md`, or the file of the reader you chose. Say what this person knows, does and wants. The beta review is done as this reader, so a precise description gives you better findings.
+
+Hard to say? `book interview reader` asks you one question at a time and writes the file from your answers. `book interview book` does the same for the promise, and `book interview style` for a style guide. [Your reader and your style](reader-and-style.md) has examples and every field.
 
 Then write one sentence that says what the reader can do after the book, and enter it as the promise in `book setup`.
 
