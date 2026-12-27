@@ -50,7 +50,7 @@ acme-pack/
 name: acme              # lower case; also the name of the publisher
 version: "1.0.0"
 description: House rules of Acme
-tool: "0.5.0"           # the oldest BookKit it works with; may be left out
+tool: "0.6.0"           # the oldest BookKit it works with; may be left out
 ```
 
 `publisher.yaml` names stages, conditions and reviews that BookKit has:

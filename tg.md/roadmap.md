@@ -4,7 +4,7 @@ status: proposed
 ---
 # Roadmap
 
-The order of releases and the ideas that wait. The first six, book planning, critical readers and the author interview are shipped, two are proposed, and the others wait for their start condition.
+The order of releases and the ideas that wait. The first six, book planning, critical readers, the author interview and private packs are shipped, two are proposed, and the others wait for their start condition.
 
 ## Foundation release
 
@@ -40,7 +40,7 @@ The type decides stages, reviews, chapter gates and instructions; the publisher 
 
 ## Private packs release
 
-Adds `book pack`, which installs private rules of a publisher from a folder or Git repository. Built from `openspec/changes/private-packs/`, not released yet.
+Adds `book pack`, which installs private rules of a publisher from a folder or Git repository. Shipped in 0.6.0 from `openspec/changes/private-packs/`.
 
 See [[private-packs]] and [[decisions#Rules of a publisher come in a pack]]. The Manning rules live in a private pack; the two Manning releases add what its publisher waits for.
 
