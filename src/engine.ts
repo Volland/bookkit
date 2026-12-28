@@ -6,6 +6,7 @@ import { join, relative, resolve } from 'node:path';
 import { editConfig, requireConfig } from './config.js';
 import { bookStages, flowOf } from './flows/index.js';
 import { BookError, PACKAGE, PKG_ROOT, requireAuthor, type Io } from './io.js';
+import { withLock } from './lock.js';
 import { read, readIf, write } from './project.js';
 import { record } from './history.js';
 import { releases } from './releases.js';
@@ -81,7 +82,7 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
     if (installed && config.versions[name] && installed !== config.versions[name]) changes.push({ name, from: config.versions[name], to: installed });
   }
   if (!changes.length) {
-    const files = updateFiles(root, io);
+    const files = withLock(root, io, 'book upgrade', () => updateFiles(root, io));
     return files.length ? files : ['nothing to upgrade'];
   }
   for (const c of changes) io.out(`${c.name}: ${c.from} -> ${c.to}`);
@@ -101,15 +102,18 @@ export async function upgrade(root: string, io: Io): Promise<string[]> {
   await requireAuthor(io, 'Upgrade this book?', 'book upgrade');
   if (published) await requireAuthor(io, `The book is published and its cover depends on the page count (${before} -> ${after}). Upgrade anyway?`, 'book upgrade');
 
-  if (versions.length) editConfig(root, versions);
-  if (pinned !== io.version) {
-    const pkg = JSON.parse(readIf(root, 'package.json') ?? '{}') as Package;
-    if (pkg.dependencies?.[PACKAGE]) pkg.dependencies[PACKAGE] = io.version;
-    else pkg.devDependencies = { ...pkg.devDependencies, [PACKAGE]: io.version };
-    write(root, 'package.json', `${JSON.stringify(pkg, null, 2)}\n`);
-  }
-  const files = updateFiles(root, io);
-  record(root, io, { action: 'upgrade', target: 'book', changes });
+  const files = withLock(root, io, 'book upgrade', () => {
+    if (versions.length) editConfig(root, versions);
+    if (pinned !== io.version) {
+      const pkg = JSON.parse(readIf(root, 'package.json') ?? '{}') as Package;
+      if (pkg.dependencies?.[PACKAGE]) pkg.dependencies[PACKAGE] = io.version;
+      else pkg.devDependencies = { ...pkg.devDependencies, [PACKAGE]: io.version };
+      write(root, 'package.json', `${JSON.stringify(pkg, null, 2)}\n`);
+    }
+    const updated = updateFiles(root, io);
+    record(root, io, { action: 'upgrade', target: 'book', changes });
+    return updated;
+  });
   const out = ['upgraded', ...files];
   if (existsSync(join(root, 'engine'))) out.push('the book is ejected: its layout did not change');
   const asked = newQuestions(requireConfig(root));

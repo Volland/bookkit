@@ -67,6 +67,14 @@ export function mergeStyles(root: string, names: string[]): Merged {
   return out;
 }
 
+/** The styles as a role reads them: their rules, and the words the wording check will reject. */
+// @tg: implements:: [[openspec:writing-profiles#Style guides]]
+export function styleInput(root: string, names: string[]): { name: string; text: string } {
+  const m = mergeStyles(root, names);
+  const banned = m.banned.filter((b) => !m.allow.includes(b.word)).map((b) => b.word);
+  return { name: 'style.md', text: [...m.styles.map((s) => s.rules), banned.length ? `Banned words: ${banned.join(', ')}` : ''].join('\n\n').trim() };
+}
+
 export interface Audience {
   name: string;
   file: string;

@@ -64,7 +64,7 @@ Without an interactive terminal no command SHALL wait for input. Stage commands 
 
 ### Requirement: One writer at a time
 
-Commands that change a book SHALL hold a lock on it while they write. A second one SHALL wait for a short time and then exit 2 with the name and start time of the first. Agent work in separate copies MAY run at the same time, and only taking over the results SHALL need the lock. A lock left by a stopped program SHALL be recognized and removed.
+Commands that change a book SHALL hold a lock on it while they write. A second one SHALL wait for a short time and then exit 2 with the name and start time of the first. Agent work in separate copies MAY run at the same time, and only taking over the results SHALL need the lock. A lock left by a stopped program SHALL be recognized and removed. A command that asks the author SHALL NOT hold the lock while it waits for the answer.
 
 #### Scenario: Two reviews at once
 
@@ -75,6 +75,11 @@ Commands that change a book SHALL hold a lock on it while they write. A second o
 
 - **WHEN** a program was stopped while it held the lock
 - **THEN** the next command removes the lock, says so and runs
+
+#### Scenario: Another command is writing
+
+- **WHEN** the author finishes a review, decides on or teaches a lesson, asks for cover art or upgrades the book while another command holds the lock
+- **THEN** the command waits, then exits 2 with the name of the other one, and has written nothing
 
 ### Requirement: Work is not paid twice
 

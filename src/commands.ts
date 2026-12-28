@@ -611,7 +611,7 @@ export const EDITING_COMMANDS: Record<string, Command> = {
         const role = need(str(a.flags.role), this.usage);
         if (!rolesOf(config).includes(role)) throw new BookError(`--role must be one of ${rolesOf(config).join(', ')}`);
         const path = await teachLesson(root, io, need(name, this.usage), role);
-        return print(io, [`${path} holds the rule`, ...syncRoles(root, io, config).saved]);
+        return print(io, [`${path} holds the rule`, ...withLock(root, io, 'book lesson teach', () => syncRoles(root, io, config)).saved]);
       }
       if (verb !== 'adopt' && verb !== 'discard') throw new BookError(`usage: book ${this.usage}`);
       const l = await decideLesson(root, io, need(name, this.usage), verb === 'adopt' ? 'adopted' : 'retired');

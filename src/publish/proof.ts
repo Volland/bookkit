@@ -1,25 +1,23 @@
 // The author's word that a proof of the current files was checked, one for each KDP edition.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { builtFrom } from '../build/index.js';
 import { requireConfig, type Config } from '../config.js';
-import { fileSha, records } from '../cover/record.js';
+import { coverFile, fileSha } from '../cover/record.js';
 import { BookError, requireAuthor, type Io } from '../io.js';
 import { eventsFor, record } from '../history.js';
 import { loadProfile } from '../profiles.js';
-import { walk } from '../project.js';
 
 export type Edition = 'paperback' | 'kindle';
-const PARTS = ['manuscript', 'code', 'figures', 'resources', 'papers', 'overrides', 'engine'];
 
 /** Everything that decides how the files of one edition look; prices and settings for agents do not. */
 function proofOf(root: string, io: Io, config: Config, edition: Edition): string {
   const h = createHash('sha256');
-  const files = PARTS.filter((p) => existsSync(join(root, p)) && statSync(join(root, p)).isDirectory()).flatMap((p) => walk(root, p));
-  for (const f of files.filter((x) => x !== 'manuscript/book.md')) h.update(`${f}\0`).update(readFileSync(join(root, f)));
+  for (const f of builtFrom(root)) h.update(`${f}\0`).update(readFileSync(join(root, f)));
   const { title, subtitle, language, layout, build } = config;
   h.update(JSON.stringify({ title, subtitle, language, layout, build, author: loadProfile(io, config.author).name, edition: config.publication.edition }));
-  const cover = records(root)[edition === 'paperback' ? 'wrap' : 'kindle']?.file ?? config.layout.cover;
+  const cover = coverFile(root, config, edition === 'paperback' ? 'wrap' : 'kindle');
   h.update(cover ? (fileSha(root, cover) ?? '') : '');
   return h.digest('hex').slice(0, 16);
 }

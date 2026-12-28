@@ -344,6 +344,16 @@ describe('programs and new questions', () => {
     expect((await ok(b.run('setup', '--programs'))).out).toContain('typst:');
   });
 
+  // @tg: verifies:: [[openspec:book-setup#Programs named at setup#No Kindle edition]]
+  it('needs the EPUB validator only for a Kindle edition', async () => {
+    const b = await newBook({ args: ['--early-access', 'no', '--shops', 'kdp'] });
+    b.set({ 'kdp.editions': ['paperback'] });
+    expect((await b.run('check')).out).not.toContain('epubcheck');
+    expect((await ok(b.run('setup', '--programs'))).out).toMatch(/epubcheck: .*; not needed/);
+    b.set({ 'kdp.editions': ['kindle'] });
+    expect((await b.run('check')).out).toContain('epubcheck');
+  });
+
   // @tg: verifies:: [[openspec:book-setup#New questions reach existing books#Upgrade of an older book]]
   it('names new questions at the upgrade and keeps the workflow', async () => {
     const b = await newBook();

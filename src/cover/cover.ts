@@ -2,12 +2,12 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { build, buildRecords, sourceFingerprint, trimSize } from '../build/index.js';
+import { buildRecords, interiorPages, trimSize } from '../build/index.js';
 import { requireConfig, type Config } from '../config.js';
+import { formatsFor } from '../editions.js';
 import { BookError, EXIT, PKG_ROOT, today, type Io } from '../io.js';
 import { loadProfile } from '../profiles.js';
 import { walk, write } from '../project.js';
-import { formatsFor } from '../stages.js';
 import { artFiles, madeBy } from './art.js';
 import { conceptIds, DEFAULT_COLORS, readConcept } from './concepts.js';
 import { rules, wrapSize, spineWidth } from './kdp.js';
@@ -82,13 +82,6 @@ function pageFor(root: string, io: Io, config: Config, format: Format, concept: 
     colors,
     words: { title: config.title, subtitle: config.subtitle, author: loadProfile(io, config.author).name, back: config.cover.back || config.promise },
   });
-}
-
-/** The page count of the print interior, building it when the book changed since. */
-function interiorPages(root: string, io: Io): number {
-  const last = buildRecords(root).print;
-  if (last?.pages && last.sources === sourceFingerprint(root)) return last.pages;
-  return build(root, io, ['print'])[0]!.pages!;
 }
 
 export interface Built {

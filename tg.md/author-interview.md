@@ -14,6 +14,8 @@ Questions and answers are headings and text in `notes/interviews/`. An empty hea
 
 [[src/interview.ts#nextQuestion]] and [[src/interview.ts#answerQuestion]]. The reason and suggestion of the waiting question stand in the front matter and go away with the answer, so nothing an agent proposed is later read as a fact.
 
+After a run the note is loaded again and only the new question or result is added, so edits made during the run stay.
+
 In a real run on 2026-12-27 Sonnet answered "all developers" with a request for one person, and put into the files nothing that was not said. What it lacked went to the open questions.
 
 ## Terminal and conversation share the steps

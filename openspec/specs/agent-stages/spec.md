@@ -49,12 +49,17 @@ A run that fails or is stopped SHALL leave the book as it was before and SHALL b
 
 ### Requirement: Drafting help without invention
 
-Stages that help with outlines and drafts SHALL use the book's ideas, notes and sources, SHALL mark every gap for the author, and SHALL NOT invent experiences, quotes, results or sources.
+Stages that help with outlines and drafts SHALL use the book's ideas, notes and sources, SHALL mark every gap for the author, and SHALL NOT invent experiences, quotes, results or sources. A role that reads the style guides SHALL also get the words they ban.
 
 #### Scenario: Missing experience
 
 - **WHEN** a section needs a personal story the notes do not hold
 - **THEN** a marked gap with a question to the author is written
+
+#### Scenario: Words the styles ban
+
+- **WHEN** a style guide in force bans a word and the draft role writes a chapter
+- **THEN** the role is told the word before it writes, as each review is, and a word a style allows is not named
 
 ### Requirement: Origin of text
 

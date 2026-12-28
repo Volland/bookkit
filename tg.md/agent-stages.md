@@ -34,6 +34,8 @@ Outline and draft help use the notes and sources linked to the chapter, mark eac
 
 A note belongs to a chapter by any link to it, also a plain one in a sentence, because the ontology has no typed edge from an ordinary note to a chapter.
 
+The draft role, the style interview and the reviews get the styles from one function, [[src/profiles.ts#styleInput]], with the banned words. Without them a draft could fail the wording check over a word nobody had named to the agent.
+
 ## Neighbors are given as outlines
 
 Outline and draft help read the approved plan and the outlines before, after and below this chapter, never the text of another chapter.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { agentBook, fakeAgent, findings, found } from './agent.js';
@@ -180,6 +181,30 @@ describe('one writer at a time', () => {
     expect(busy.code).toBe(2);
     expect(busy.out).toContain('book apply');
     expect(busy.out).toContain('2026-12-01');
+  });
+});
+
+describe('commands of the author', () => {
+  // @tg: verifies:: [[openspec:unattended-work#One writer at a time#Another command is writing]]
+  it('write nothing while another command holds the lock', async () => {
+    const b = await newBook({ env: { BOOKKIT_LOCK_WAIT_MS: '50' } });
+    await inStage(b, 'alpha');
+    const opened = /opened reviews\/(\S+)\.md/.exec((await ok(b.run('review', CH, '--as', 'technical', '--by', 'Tess'))).out)![1]!;
+    const lesson = (name: string, status: string) => b.write(`notes/lessons/${name}.md`, `---\ntype: Lesson\nkind: clarity\nstatus: ${status}\nrule: rule of ${name}\n---\n# ${name}\n\napplies_to:: [[manuscript/book]]\n`);
+    lesson('one', 'proposed');
+    lesson('two', 'adopted');
+    b.write('cover/concepts/x.md', '---\ntype: CoverConcept\nprompt: A calm picture\n---\n# X\n');
+    b.write('.book/lock', JSON.stringify({ pid: process.ppid, host: hostname(), command: 'book apply', since: '2026-12-01T00:00:00.000Z' }));
+    const before = hashes(b.dir);
+    for (const argv of [['review', opened, '--finish'], ['lesson', 'adopt', 'one'], ['lesson', 'discard', 'one'], ['lesson', 'teach', 'two', '--role', 'draft'], ['cover', 'art', 'x', '--service', 'prompts'], ['upgrade']]) {
+      const r = await b.yes(...argv);
+      expect(r.code, `${argv.join(' ')}: ${r.out}`).toBe(2);
+      expect(r.out).toContain('another command is writing: `book apply`');
+      expect(hashes(b.dir), argv.join(' ')).toEqual(before);
+    }
+    rmSync(join(b.dir, '.book/lock'));
+    await ok(b.yes('review', opened, '--finish'));
+    await ok(b.yes('lesson', 'adopt', 'one'));
   });
 });
 

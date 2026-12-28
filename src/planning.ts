@@ -143,13 +143,15 @@ export function proposePlan(root: string, io: Io, about?: string): Proposed {
   if (lost.length) throw failed(`left out ${lost.map((f) => `${f.id}, which is in ${f.stage}`).join(' and ')}`);
 
   return withLock(root, io, 'book plan', () => {
-    const path = present ? proposalOf(PLAN) : PLAN;
+    // Read again: the author may have written a plan while the agent was at work.
+    const now = readPlan(root);
+    const path = now ? proposalOf(PLAN) : PLAN;
     const text = renderPlan(plan, config.title);
     write(root, path, text);
     record(root, io, { action: 'plan', target: path, run: ran.record.id, ...(about ? { reason: about } : {}), fingerprint: snapshot(root, text) });
     return {
       path,
-      changes: present ? planChanges(present, plan) : null,
+      changes: now ? planChanges(now, plan) : null,
       questions: plan.questions.map((q) => q.text),
       used: material(root).map((m) => m.name),
       problems: planProblems(root, plan).filter((p) => !p.message.startsWith('open question')),

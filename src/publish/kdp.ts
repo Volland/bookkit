@@ -6,14 +6,15 @@ import { build, insideMargin, kdpGutter, OUT, outputName, type Target } from '..
 import { requireConfig, type Config } from '../config.js';
 import { neededCoverProblems } from '../cover/cover.js';
 import { imageSize } from '../cover/png.js';
-import { records } from '../cover/record.js';
+import { coverFile } from '../cover/record.js';
 import { textWidth } from '../diagrams/figures.js';
+import { formatsFor } from '../editions.js';
 import { aiImages, aiText, type Answer } from '../disclosure.js';
 import { BookError, EXIT, type Io } from '../io.js';
 import { withLock } from '../lock.js';
+import { images } from '../markdown.js';
 import { loadProfile } from '../profiles.js';
 import { bookFiles, readIf, write } from '../project.js';
-import { formatsFor } from '../stages.js';
 import { exclusivityProblems } from './exclusivity.js';
 import { metadata, metadataProblems, metadataText } from './meta.js';
 import { pricePlan } from './prices.js';
@@ -34,8 +35,7 @@ function lowResolution(root: string, config: Config, rules: ShopRules): string[]
   const width = textWidth(config) / 72;
   const out = new Set<string>();
   for (const f of bookFiles(root).filter((x) => x.exists)) {
-    for (const m of f.text.matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)/g)) {
-      const ref = m[1]!;
+    for (const { ref } of images(f.text)) {
       if (/^[a-z]+:/.test(ref) || existsSync(join(root, 'figures', 'out', 'print', `${ref.replace(/^.*\//, '').replace(/\.\w+$/, '')}.svg`))) continue;
       const file = [dirname(join(root, f.path)), join(root, 'manuscript'), join(root, 'manuscript', 'resources'), root].map((b) => resolve(b, ref)).find((p) => p.startsWith(root) && existsSync(p));
       const size = file && imageSize(readFileSync(file));
@@ -158,15 +158,14 @@ export function kdpPackage(root: string, io: Io): Package {
       copyFileSync(join(root, from), join(root, UPLOAD, name));
       files[key] = `${UPLOAD}/${name}`;
     };
-    const covers = records(root);
-    const coverFile = (format: 'wrap' | 'kindle'): string => covers[format]?.file ?? config.layout.cover;
     if (targets.includes('print')) {
       take('interior', `${OUT}/${outputName(config, 'print')}`, 'interior.pdf');
-      take('wrap', coverFile('wrap'), 'wrap.pdf');
+      take('wrap', coverFile(root, config, 'wrap'), 'wrap.pdf');
     }
     if (targets.includes('epub')) {
       take('epub', `${OUT}/${outputName(config, 'epub')}`, 'book.epub');
-      take('kindle', coverFile('kindle'), `kindle-cover${extname(coverFile('kindle'))}`);
+      const kindle = coverFile(root, config, 'kindle');
+      take('kindle', kindle, `kindle-cover${extname(kindle)}`);
     }
     const pages = results.find((r) => r.target === 'print')?.pages ?? null;
     write(root, `${UPLOAD}/metadata.yaml`, metadataText(metadata(root, io, config)));

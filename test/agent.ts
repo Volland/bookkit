@@ -21,7 +21,10 @@ if (role === 'rewriter') {
   reply.data.edits = reply.data.edits.flatMap((e) => (e.finding && e.finding !== '*' ? [e] : ids.map((finding) => ({ ...e, finding }))));
 }
 if (reply.sleep) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, reply.sleep);
-if (reply.edit) fs.writeFileSync(reply.edit, 'changed by the agent\\n');
+if (reply.edit) {
+  fs.mkdirSync(require('node:path').dirname(reply.edit), { recursive: true });
+  fs.writeFileSync(reply.edit, reply.with || 'changed by the agent\\n');
+}
 if (reply.crash) { process.stdout.write('{"is_error":'); process.exit(137); }
 process.stdout.write(JSON.stringify({
   is_error: false, subtype: 'success', structured_output: reply.data,
@@ -33,7 +36,9 @@ process.stdout.write(JSON.stringify({
 export interface Reply {
   data?: unknown;
   cost?: number | null;
+  /** A file that changes while the agent is at work, and what it then holds. */
   edit?: string;
+  with?: string;
   crash?: boolean;
   sleep?: number;
   /** What each model cost, in the order Claude Code names them. */

@@ -5,13 +5,13 @@ import { basename, dirname, extname, join, relative, resolve, sep } from 'node:p
 import { requireConfig, type Config } from '../config.js';
 import { flowOf } from '../flows/index.js';
 import { BookError, PKG_ROOT, type Io } from '../io.js';
-import { sha } from '../markdown.js';
+import { images as imagesIn, sha } from '../markdown.js';
 import type { Clean } from '../formats/format.js';
 import { markua, joinLines } from '../formats/markua.js';
 import { bookFiles, isPart, put, readIf, write, walk, type BookFile } from '../project.js';
 import { loadProfile } from '../profiles.js';
 import { codeColumns, renderSnippets } from '../listings.js';
-import { bibliography, cite, sources, type Source } from './citations.js';
+import { bibliography, cite, sourceNotes, sources, type Source } from './citations.js';
 import { fixDigitApostrophes, MATTER_TYPST, translate, type Problem } from './markua.js';
 import { checkPrograms, checkVersions } from './programs.js';
 import { copyrightData } from './copyright.js';
@@ -263,13 +263,13 @@ function buildPdf(root: string, config: Config, a: Assembled, author: string, ta
 /** A plain cover made from title and author, until a finished one is named. */
 // @tg: implements:: [[openspec:book-build#Placeholder cover]]
 export function epubCover(root: string, config: Config, author: string): { path: string; placeholder: boolean } {
+  const made = records(root).kindle;
+  if (made && existsSync(join(root, made.file))) return { path: join(root, made.file), placeholder: false };
   if (config.layout.cover) {
     const own = join(root, config.layout.cover);
     if (!existsSync(own)) throw new BookError(`layout.cover names ${config.layout.cover}, which does not exist`, 1);
     return { path: own, placeholder: false };
   }
-  const made = records(root).kindle;
-  if (made && existsSync(join(root, made.file))) return { path: join(root, made.file), placeholder: false };
   const out = join(root, WORK, 'cover.png');
   mkdirSync(dirname(out), { recursive: true });
   const engine = stageEngine(root, join(root, WORK));
@@ -333,6 +333,9 @@ function buildEpub(root: string, io: Io, config: Config, a: Assembled, author: s
     root,
   );
   const warnings = cover.placeholder ? ['the cover is a placeholder; name a finished one in layout.cover'] : [];
+  if (config.layout.cover && cover.path !== join(root, config.layout.cover)) {
+    warnings.push(`layout.cover names ${config.layout.cover}, but the book has a Kindle cover on record and uses that: ${relative(root, cover.path)}`);
+  }
   const check = validateEpub(io, out);
   // The book stage whose gate needs a valid EPUB, if the publisher has one.
   const needs = Object.entries(flowOf(config).publisher.gates).find(([, rules]) => rules.some((r) => r.use === 'valid-files'))?.[0];
@@ -377,12 +380,12 @@ function buildLeanpub(root: string, a: Assembled): Result {
     const clean = cleaned(p);
     let text = joinLines(clean.lines);
     if (p.file.role === 'bibliography' && a.cited.length) text += `\n\n${bibliography(a.cited, a.sources)}`;
-    for (const m of text.matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)/g)) {
-      const found = imageFile(root, p.file.path, m[1]!);
+    for (const { ref } of imagesIn(text)) {
+      const found = imageFile(root, p.file.path, ref);
       if (!found) continue;
-      const to = resolve(images, m[1]!.replace(/^resources\//, ''));
+      const to = resolve(images, ref.replace(/^resources\//, ''));
       if (to.startsWith(images + sep)) cpSync(found, to, { recursive: true });
-      else warnings.push(`${p.file.path}: Leanpub does not read the image ${m[1]}; keep it in manuscript/images/ and write images/<name>`);
+      else warnings.push(`${p.file.path}: Leanpub does not read the image ${ref}; keep it in manuscript/images/ and write images/<name>`);
     }
     emit(p.file.path.replace(/^manuscript\//, ''), `${text.replace(/\n+$/, '')}\n`);
   }
@@ -391,11 +394,18 @@ function buildLeanpub(root: string, a: Assembled): Result {
   return { target: 'leanpub', path: relative(root, out), size: bytes, warnings };
 }
 
+const READ_WHOLE = ['manuscript', 'code', 'figures', 'resources', 'papers', 'overrides', 'engine'];
+
+/** The files of the book a build reads. Of the author's notes only the sources are printed. */
+// @tg: implements:: [[openspec:book-build#Bibliography]]
+export function builtFrom(root: string): string[] {
+  const whole = READ_WHOLE.flatMap((p) => walk(root, p)).filter((f) => f !== 'manuscript/book.md');
+  return [...whole, ...sourceNotes(root).filter((f) => !whole.includes(f))];
+}
+
 /** A fingerprint of everything a build reads, to tell whether a file in dist/ is current. */
 export function sourceFingerprint(root: string): string {
-  const parts = ['book.config.yaml', 'manuscript', 'code', 'figures', 'resources', 'papers', 'overrides', 'engine'];
-  const all = parts.flatMap((p) => (existsSync(join(root, p)) && statSync(join(root, p)).isDirectory() ? walk(root, p) : existsSync(join(root, p)) ? [p] : []));
-  return sha(all.filter((f) => f !== 'manuscript/book.md').map((f) => `${f}\0${sha(readFileSync(join(root, f)).toString('base64'))}`).join('\n'));
+  return sha(['book.config.yaml', ...builtFrom(root)].filter((f) => existsSync(join(root, f))).map((f) => `${f}\0${sha(readFileSync(join(root, f)).toString('base64'))}`).join('\n'));
 }
 
 export interface BuildRecord {
@@ -443,5 +453,14 @@ export function build(root: string, io: Io, which: Target[]): Result[] {
   if (results[0]) results[0].warnings.unshift(...versionWarnings);
   return results;
 }
+
+/** The page count of the print interior, or null when the book changed since it was built. */
+export function currentPages(root: string): number | null {
+  const last = buildRecords(root).print;
+  return last?.pages && last.sources === sourceFingerprint(root) ? last.pages : null;
+}
+
+/** The page count of the print interior, building it when the book changed since. */
+export const interiorPages = (root: string, io: Io): number => currentPages(root) ?? build(root, io, ['print'])[0]!.pages!;
 
 export const hasPrintBuild = (root: string): boolean => buildRecords(root).print !== undefined;

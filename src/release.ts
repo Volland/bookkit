@@ -6,7 +6,7 @@ import { disclosure } from './disclosure.js';
 import { fingerprint, record, snapshot, stillFinal } from './history.js';
 import { addRelease, lastRelease, type Release } from './releases.js';
 import { bookStage } from './check.js';
-import { formatsFor } from './stages.js';
+import { formatsFor } from './editions.js';
 import { bookStages, flowOf } from './flows/index.js';
 import { build, OUT } from './build/index.js';
 import { proofProblems } from './publish/proof.js';

@@ -22,6 +22,8 @@ A lock file serializes writes, and a review of unchanged text is not run again.
 
 [[src/lock.ts#withLock]] and [[src/review/run.ts#currentReview]].
 
+A command with `lock: false` in [[src/cli.ts#COMMANDS]] takes the lock itself. It asks the author or runs the agent first, then takes the lock and reads again what it is about to change, because the author or another command may have written meanwhile. A new command of that kind belongs in the test "write nothing while another command holds the lock".
+
 ## Spending limits
 
 A command and a month have a cost limit and a command has a limit of runs; reaching one stops with exit 3.

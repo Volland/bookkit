@@ -18,6 +18,12 @@ The images of the Leanpub copy go to `resources/`, the only folder where Leanpub
 
 Rejected: letting Leanpub build from the working `manuscript/` folder, since front matter and edges could reach readers.
 
+## Current means everything that is printed
+
+A build is current while the config, the text and every source note are unchanged. Other notes do not count, so writing a note never makes the interior out of date.
+
+[[src/build/index.ts#builtFrom]] is the list for builds and proofs, and [[src/build/index.ts#interiorPages]] is the page count the wrap and the release comparison use.
+
 ## Port proven by comparison
 
 `npm run compare` builds a copy of the reference book at commit `a048ec7` both ways and compares pages, page size and extracted text.

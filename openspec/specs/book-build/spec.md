@@ -69,7 +69,7 @@ Chapters SHALL be written in Markua, Leanpub's current dialect. Parts, front and
 
 ### Requirement: Bibliography
 
-A citation SHALL be written as `[@citekey]` in the text. Citations SHALL be resolved from the source notes of the graph in every format, the Leanpub copy included, and the bibliography SHALL list the cited sources only. A citation without a source note SHALL fail the build.
+A citation SHALL be written as `[@citekey]` in the text. Citations SHALL be resolved from the source notes of the graph in every format, the Leanpub copy included, and the bibliography SHALL list the cited sources only. A citation without a source note SHALL fail the build. A change of a source note SHALL make earlier builds out of date, whichever folder it is in.
 
 #### Scenario: Missing source
 
@@ -80,6 +80,11 @@ A citation SHALL be written as `[@citekey]` in the text. Citations SHALL be reso
 
 - **WHEN** a chapter with a citation and a listing is built for Leanpub
 - **THEN** the copy shows the resolved citation and the current code, and no citation key
+
+#### Scenario: Source changed after a build
+
+- **WHEN** a source note in `notes/` changes after the print interior was built
+- **THEN** the interior counts as out of date, and a change of a note that is no source does not have this effect
 
 ### Requirement: Valid EPUB
 

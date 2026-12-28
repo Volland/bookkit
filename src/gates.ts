@@ -10,7 +10,7 @@ import { formatOf } from './formats/index.js';
 import { authorMay, chapterGate, chapterStages, doneBy, flowOf, LAST_STAGE, onlyPerson, reviewName, usesAgents, type Placed, type Rule } from './flows/index.js';
 import { WORKFLOWS } from './flows/workflows.js';
 import { answered, lastSent } from './external/exchange.js';
-import { figureGate, figuresOfText, sourceOf } from './diagrams/figures.js';
+import { figureGate, figuresOfText, figuresOfTextV2, sourceOf } from './diagrams/figures.js';
 import { bookFiles, read, readIf, STAGED_ROLES, isPart, walk, type BookFile } from './project.js';
 import { addFingerprintRules, currentRules, eventsFor, fingerprint, matches, stillFinal } from './history.js';
 import { isCurrent, reviewsOf, unsettled, describeFinding, type Review } from './reviews.js';
@@ -206,11 +206,14 @@ const wording: Check = ({ root, file, config }) => {
 const figures: Check = ({ root, file, config }) => figureGate(root, config, file).map((reason) => ({ reason, actor: 'author', command: 'book figures --check' }));
 
 // A changed figure is a change of the chapter's published text. Texts without one keep their rules.
-addFingerprintRules(
-  'v2',
-  (root, text) => sha([markua.covered(text), ...figuresOfText(root, text).map((n) => `${n}:${sha(readIf(root, sourceOf(n)) ?? '')}`)].join('\n')),
-  (root, text) => figuresOfText(root, text).length > 0,
-);
+const withFigures = (find: typeof figuresOfText) => (root: string, text: string) =>
+  sha([markua.covered(text), ...find(root, text).map((n) => `${n}:${sha(readIf(root, sourceOf(n)) ?? '')}`)].join('\n'));
+const sameFigures = (root: string, text: string) => figuresOfText(root, text).join() === figuresOfTextV2(root, text).join();
+
+addFingerprintRules('v2', withFigures(figuresOfTextV2), (root, text) => figuresOfText(root, text).length > 0 && sameFigures(root, text));
+// `v2` misses a figure whose caption has brackets and counts one in a code example. Only such texts get new rules.
+// @tg: implements:: [[openspec:stage-gates#Figure condition]]
+addFingerprintRules('v3', withFigures(figuresOfText), (root, text) => figuresOfText(root, text).length > 0 && !sameFigures(root, text));
 
 /** Why no review of this role counts, or nothing when one does. */
 export function reviewProblems(ctx: Ctx, rule: ReviewRule): string[] {

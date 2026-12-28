@@ -17,25 +17,26 @@ export interface Source {
 const SOURCE_DIRS = ['resources', 'papers', 'notes', 'material'];
 const CITATION = /\[@([^\]]+)\](?![([])/g;
 
+/** Every note a citation can name. */
+export const sourceNotes = (root: string): string[] =>
+  SOURCE_DIRS.flatMap((dir) => walk(root, dir, '.md')).filter((file) => noteTypes(parseNote(read(root, file)).data).includes('Source'));
+
 export function sources(root: string): Map<string, Source> {
   const out = new Map<string, Source>();
-  for (const dir of SOURCE_DIRS) {
-    for (const file of walk(root, dir, '.md')) {
-      const { data, body } = parseNote(read(root, file));
-      if (!noteTypes(data).includes('Source')) continue;
-      const key = String(data.citekey ?? basename(file, '.md'));
-      const s = (v: unknown) => (v === undefined || v === null ? '' : String(v));
-      out.set(key, {
-        key,
-        authors: Array.isArray(data.authors) ? data.authors.map(String) : data.authors ? [String(data.authors)] : [],
-        year: s(data.year),
-        title: s(data.title) || /^#\s+(.*)$/m.exec(body)?.[1] || key,
-        venue: s(data.venue),
-        publisher: s(data.publisher),
-        url: s(data.url),
-        doi: s(data.doi),
-      });
-    }
+  for (const file of sourceNotes(root)) {
+    const { data, body } = parseNote(read(root, file));
+    const key = String(data.citekey ?? basename(file, '.md'));
+    const s = (v: unknown) => (v === undefined || v === null ? '' : String(v));
+    out.set(key, {
+      key,
+      authors: Array.isArray(data.authors) ? data.authors.map(String) : data.authors ? [String(data.authors)] : [],
+      year: s(data.year),
+      title: s(data.title) || /^#\s+(.*)$/m.exec(body)?.[1] || key,
+      venue: s(data.venue),
+      publisher: s(data.publisher),
+      url: s(data.url),
+      doi: s(data.doi),
+    });
   }
   return out;
 }

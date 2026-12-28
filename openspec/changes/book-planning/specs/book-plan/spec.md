@@ -25,6 +25,11 @@ Plans the parts and chapters of a book before they are written, checks the plan 
 - **WHEN** the agent run fails or returns no chapters
 - **THEN** the command fails and the book is unchanged
 
+#### Scenario: Plan written during the run
+
+- **WHEN** the author writes a plan while the agent is at work
+- **THEN** the author's plan is unchanged and the proposed one is beside it
+
 ### Requirement: Content of a plan
 
 A plan SHALL list the chapters in reading order, in parts or without them. Each chapter SHALL have a file name, a title, a promise that says what the reader can do afterwards, the earlier chapters it builds on, the concepts it introduces and the reason for its place. It MAY have a role other than chapter and a target length. The author SHALL be able to write or change all of it by hand.

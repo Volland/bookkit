@@ -1,7 +1,7 @@
 // The price plan: a price for each step, the author's income per sale and Amazon's price rules.
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildRecords, outputName, OUT, trimSize } from '../build/index.js';
+import { buildRecords, currentPages, outputName, OUT, trimSize } from '../build/index.js';
 import type { Config } from '../config.js';
 import type { Io } from '../io.js';
 import { rulesNote, shopRules, type ShopRules } from './rules.js';
@@ -94,6 +94,7 @@ export function pricePlan(root: string, io: Io, config: Config, progress: number
 
   if (paper) {
     const pages = buildRecords(root).print?.pages;
+    if (pages && currentPages(root) === null) warnings.push(`the book changed since the print interior of ${pages} pages was built, so the printing cost may differ; run \`book build print\``);
     out.push('## Paperback', '');
     if (p.paperback > r.kdp.paperback.max) errors.push(`the highest paperback price is ${usd(r.kdp.paperback.max)}`);
     if (!pages) out.push(`${usd(p.paperback)}. Build the print interior to see the printing cost and your income.`, '');

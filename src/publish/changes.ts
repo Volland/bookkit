@@ -1,5 +1,5 @@
 // What changed since a release, and whether the paperback cover still fits.
-import { build, buildRecords, sourceFingerprint } from '../build/index.js';
+import { interiorPages } from '../build/index.js';
 import { requireConfig } from '../config.js';
 import { records } from '../cover/record.js';
 import { BookError, EXIT, type Io } from '../io.js';
@@ -33,8 +33,7 @@ export function changes(root: string, io: Io, ref: string): string[] {
 
   if (!config.shops.includes('kdp') || !config.kdp.editions.includes('paperback')) return out;
   const wrap = records(root).wrap;
-  const last = buildRecords(root).print;
-  const pages = last?.pages && last.sources === sourceFingerprint(root) ? last.pages : build(root, io, ['print'])[0]!.pages!;
+  const pages = interiorPages(root, io);
   const made = wrap?.pages ?? release.pages;
   if (made === null || made === undefined) out.push(`cover: there is no wrap on record; the interior has ${pages} pages`);
   else if (made === pages) out.push(`cover: still fits, the interior has ${pages} pages`);

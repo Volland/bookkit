@@ -181,6 +181,7 @@ const previewConfig = (answers: Answers): Config =>
     type: answers.type,
     publisher: answers.publisher,
     shops: answers.shops ?? ['leanpub', 'kdp'],
+    kdp: { editions: answers.editions ?? ['paperback', 'kindle'], select: answers.kdp_select === true },
     workflow: { name: answers.workflow ?? flowIn(answers).publisher.workflows.default, reviews: reviewsFor(answers) },
     agents: { default: 'claude', roles: answers.copy_model ? { copy: answers.copy_model } : {} },
   }) as Config;

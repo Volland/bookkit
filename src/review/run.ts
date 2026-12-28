@@ -7,7 +7,7 @@ import type { Config } from '../config.js';
 import { fingerprint, snapshot } from '../history.js';
 import { BookError, today, type Io } from '../io.js';
 import { formatOf } from '../formats/index.js';
-import { findAudience, loadAudiences, mergeStyles } from '../profiles.js';
+import { findAudience, loadAudiences, mergeStyles, styleInput } from '../profiles.js';
 import { bookFiles, isPart, readIf, requireFile, type BookFile } from '../project.js';
 import { isCurrent, allReviews, reviewerNote, writeReview, type Finding, type Review } from '../reviews.js';
 import { outlinePath, primaryAudience } from '../gates.js';
@@ -57,12 +57,6 @@ interface Raw {
 
 const chapterInput = (config: Config) => (f: BookFile) => ({ name: `${f.id}.md`, text: formatOf(config).text(f.text) });
 
-function styleRules(root: string, config: Config) {
-  const m = mergeStyles(root, config.styles);
-  const banned = m.banned.filter((b) => !m.allow.includes(b.word)).map((b) => b.word);
-  return { name: 'style.md', text: [...m.styles.map((s) => s.rules), banned.length ? `Banned words: ${banned.join(', ')}` : ''].join('\n\n').trim() };
-}
-
 const audienceInput = (root: string, name: string) => {
   const file = findAudience(root, name);
   return file ? [{ name: `audience-${name}.md`, text: readFileSync(file, 'utf8') }] : [];
@@ -77,7 +71,7 @@ function inputsFor(root: string, config: Config, entry: ReviewEntry, file: BookF
     'chapters so far': () => chaptersUpTo(root, file.path).map(chapter),
     'all chapters': () => bookFiles(root).filter((f) => f.exists && !isPart(f)).map(chapter),
     readers: () => (audience ? audienceInput(root, audience) : []),
-    style: () => [styleRules(root, config)],
+    style: () => [styleInput(root, config.styles)],
     promise: () => [{ name: 'promise.md', text: `Book: ${config.promise || 'not said'}\nChapter: ${String(file.data.promise ?? 'not said')}` }],
     outline: () => {
       const outline = outlinePath(root, file);

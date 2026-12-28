@@ -68,6 +68,20 @@ export function lines(body: string, offset = 0): Line[] {
   });
 }
 
+export interface Image {
+  alt: string;
+  ref: string;
+}
+
+/** The images of a text. A caption may hold brackets; an example in code is no image. */
+export function images(text: string): Image[] {
+  const all = lines(text);
+  const whole = all.map((l) => l.text).join('\n');
+  // Blanked at the same length, so that a caption is taken from the text as it is written.
+  const prose = all.map((l) => (l.code ? ' '.repeat(l.text.length) : l.text.replace(/`+[^`]*`+/g, (c) => ' '.repeat(c.length)))).join('\n');
+  return [...prose.matchAll(/!\[((?:[^\][]|\[[^\]]*\])*)\]\(\s*([^)\s]+)/g)].map((m) => ({ alt: whole.slice(m.index + 2, m.index + 2 + m[1]!.length).trim(), ref: m[2]! }));
+}
+
 /** Apply `fn` to the parts of a prose line that are not inline code. */
 export function outsideCode(text: string, fn: (s: string) => string): string {
   return text

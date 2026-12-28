@@ -14,6 +14,12 @@ Art is an image without text, and Typst places title, author, spine and back tex
 
 [[src/cover/layout.ts#layout]]. Sizes and limits come from KDP's rules in a dated data file, [[src/cover/kdp.ts#rules]].
 
+## One cover for build and checks
+
+The cover on record wins over `layout.cover`, in the EPUB as in the checks, the proof and the upload folder. The config names a cover only while none is on record.
+
+[[src/cover/record.ts#coverFile]] and [[src/build/index.ts#epubCover]]. The record was checked and says how the art was made, so the KDP answers are about the file that ships. Rejected: letting the config win, since a cover made later with `book cover build` would then be ignored without a reason the author can see.
+
 ## Contrast is measured on the art
 
 The cover is rendered once without its words, and each line of text is compared with the pixels behind it.

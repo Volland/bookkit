@@ -2,6 +2,7 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bookStage } from '../dist/check.js';
+import { sourceFingerprint } from '../dist/build/index.js';
 import { requireConfig } from '../dist/config.js';
 import { encodePng } from '../dist/cover/png.js';
 import { sceneFile } from '../dist/diagrams/excalidraw.js';
@@ -138,6 +139,19 @@ describe('price plan', () => {
     expect(plan).toContain('| complete, 100% | $20.00 | $16.00 | $30.00 | $24.00 |');
   });
 
+  // @tg: verifies:: [[openspec:leanpub-kit#Price plan#Interior changed since it was built]]
+  it('says when the printing cost is that of an older interior', async () => {
+    const b = await newBook();
+    const built = (sources: string) => b.write('.book/builds.json', JSON.stringify({ print: { date: '2026-12-01', pages: 200, sources } }));
+    built(sourceFingerprint(b.dir));
+    await b.run('leanpub', '--facts');
+    expect(b.read('leanpub/price-plan.md')).toContain('200 pages cost');
+    expect(b.read('leanpub/price-plan.md')).not.toContain('changed since');
+    built('older');
+    await b.run('leanpub', '--facts');
+    expect(b.read('leanpub/price-plan.md')).toContain('the book changed since the print interior of 200 pages was built');
+  });
+
   // @tg: verifies:: [[openspec:leanpub-kit#Price plan#Outdated rates]]
   it('warns when the rates are older than a year', async () => {
     const b = await newBook();
@@ -223,7 +237,7 @@ describe('the KDP folder', () => {
     const b = await ready();
     b.write('manuscript/images/.keep', '');
     writeFileSync(join(b.dir, 'manuscript/images/screen.png'), image(600, 400));
-    writeBody(b, CH, `${long(300)}\n\n![A screen](images/screen.png)`);
+    writeBody(b, CH, `${long(300)}\n\n![A screen [of 2026]](images/screen.png)`);
     await covered(b, ['wrap']);
     const r = await b.run('kdp');
     expect(r.code).toBe(1);

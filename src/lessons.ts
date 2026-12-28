@@ -2,6 +2,7 @@
 // the author, and then part of what every later stage reads.
 import { basename } from 'node:path';
 import { BookError, requireAuthor, today, type Io } from './io.js';
+import { withLock } from './lock.js';
 import { edgeLine, noteTypes, parseEdges, parseNote, setFront } from './markdown.js';
 import { read, readIf, walk, write, type BookFile } from './project.js';
 import { allReviews } from './reviews.js';
@@ -101,14 +102,16 @@ export async function teachLesson(root: string, io: Io, ref: string, role: strin
   if (l.applies.length && !l.applies.includes('book')) throw new BookError(`the lesson ${l.name} applies only to ${l.applies.join(', ')}, and reaches the reviews of ${l.applies.join(', ')} already`, 1);
   if (taught(root, l, role)) throw new BookError(`${promptOf(role)} holds this rule already`, 1);
   const path = promptOf(role);
-  const before = readIf(root, path);
   const line = `- ${l.rule}`;
   io.out(`${path} gets this line:`);
   io.out(line);
   await requireAuthor(io, `Teach this to the role ${role}?`, `book lesson teach ${l.name} --role ${role}`);
-  if (!(before ?? '').includes(l.rule)) write(root, path, `${before?.trim() ? `${before.trimEnd()}\n` : ''}${line}\n`);
-  record(root, io, { action: 'teach', target: l.path, lesson: l.name, role });
-  return path;
+  return withLock(root, io, 'book lesson teach', () => {
+    const before = readIf(root, path) ?? '';
+    if (!before.includes(l.rule)) write(root, path, `${before.trim() ? `${before.trimEnd()}\n` : ''}${line}\n`);
+    record(root, io, { action: 'teach', target: l.path, lesson: l.name, role });
+    return path;
+  });
 }
 
 export async function decideLesson(root: string, io: Io, ref: string, to: 'adopted' | 'retired'): Promise<Lesson> {
@@ -117,7 +120,9 @@ export async function decideLesson(root: string, io: Io, ref: string, to: 'adopt
   if (!found) throw new BookError(`no lesson \`${ref}\` in notes/lessons/`, 1);
   const verb = to === 'adopted' ? 'adopt' : 'discard';
   await requireAuthor(io, `${verb === 'adopt' ? 'Adopt' : 'Discard'} the lesson "${found.rule}"?`, `book lesson ${verb} ${found.name}`);
-  write(root, found.path, setFront(read(root, found.path), { status: to, decided: today(io) }));
-  record(root, io, { action: 'lesson', target: found.path, decision: to });
+  withLock(root, io, `book lesson ${verb}`, () => {
+    write(root, found.path, setFront(read(root, found.path), { status: to, decided: today(io) }));
+    record(root, io, { action: 'lesson', target: found.path, decision: to });
+  });
   return { ...found, status: to };
 }

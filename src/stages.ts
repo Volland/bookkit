@@ -8,6 +8,7 @@ import { doneBy, flowOf, flowReviews, FIRST_BOOK_STAGE, LAST_STAGE, milestoneSta
 import { formatOf } from './formats/index.js';
 import { REVIEWS } from './review/register.js';
 import { BookError, requireAuthor, today, type Io } from './io.js';
+import { withLock } from './lock.js';
 import { setFront } from './markdown.js';
 import { BOOK_NOTE, read, requireFile, write, type BookFile } from './project.js';
 import { acceptedText, eventsFor, history, readSnapshot, record, snapshot, stillFinal, type Event } from './history.js';
@@ -16,7 +17,8 @@ import { loadProfile, findAudience } from './profiles.js';
 import { allReviews, describeFinding, isCurrent, requireReview, reviewerNote, reviewsOf, unsettled, updateStatus, writeReview } from './reviews.js';
 import { bookStage, check } from './check.js';
 import { releases } from './releases.js';
-import { build, OUT, outputName, validateEpub, type Target } from './build/index.js';
+import { formatsFor } from './editions.js';
+import { build, OUT, outputName, validateEpub } from './build/index.js';
 
 export function context(root: string, io: Io, file: BookFile, config = requireConfig(root)): Ctx {
   return { root, io, config, file, author: loadProfile(io, config.author).name };
@@ -220,34 +222,15 @@ export async function finishReview(root: string, io: Io, ref: string, o: { role?
   }
   const review = requireReview(root, id);
   await requireAuthor(io, `Mark the ${review.role} review ${review.id} by ${review.by} as finished?`, `book review ${review.id} --finish`);
-  updateStatus(root, review, 'open');
-  for (const r of review.reviewed) record(root, io, { action: 'review-finished', target: r.target, review: review.id, by: review.by });
-  return review.path;
+  return withLock(root, io, 'book review --finish', () => {
+    const now = requireReview(root, id);
+    updateStatus(root, now, 'open');
+    for (const r of now.reviewed) record(root, io, { action: 'review-finished', target: r.target, review: now.id, by: now.by });
+    return now.path;
+  });
 }
 
 // ---------------------------------------------------------------- the book
-
-export interface Need {
-  target: Target;
-  /** The cover this format needs. */
-  cover?: 'wrap' | 'kindle' | 'leanpub';
-}
-
-/** What a shop needs, in one table that the gate, the cover check and the program list read. */
-export function formatsFor(config: Config): Need[] {
-  const out: Need[] = [];
-  if (config.shops.includes('leanpub')) out.push({ target: 'leanpub', cover: 'leanpub' });
-  if (config.shops.includes('kdp')) out.push(...editionFormats(config));
-  return out;
-}
-
-// @tg: implements:: [[openspec:stage-gates#Gates follow the editions]]
-function editionFormats(config: Config): Need[] {
-  const out: Need[] = [];
-  if (config.kdp.editions.includes('paperback')) out.push({ target: 'print', cover: 'wrap' });
-  if (config.kdp.editions.includes('kindle')) out.push({ target: 'epub', cover: 'kindle' });
-  return out;
-}
 
 export interface BookCondition {
   /** Left to `book advance --book`: it builds files, or its answer comes from there. */

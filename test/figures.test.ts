@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { decodePng } from '../dist/cover/png.js';
 import { sceneFile, readScene } from '../dist/diagrams/excalidraw.js';
 import { bounds, toSvg } from '../dist/diagrams/svg.js';
+import { fingerprint, matches } from '../dist/history.js';
+import '../dist/gates.js';
 import { agentBook } from './agent.js';
 import { epubText, hashes, newBook, ok, pdfText, review, sh, toStage, writeBody, type Book } from './helpers.js';
 
@@ -250,6 +252,21 @@ describe('figures in the book', () => {
     expect(existsSync(dist('leanpub/manuscript/resources/images/queue.png'))).toBe(true);
   }, 120_000);
 
+  // @tg: verifies:: [[openspec:figures#One source per figure#Caption with brackets]]
+  it('finds an image whose caption has brackets, and none in code', async () => {
+    const b = await newBook();
+    source(b, QUEUE);
+    source(b, QUEUE, 'other');
+    writeBody(b, CH, 'A queue [1].\n\n![A queue [of two programs]](images/queue.png)\n\n```markdown\n![An example](images/other.png)\n![Not read](../elsewhere/x.png)\n```\n\nWrite `![so](images/other.png)`.');
+    await ok(b.run('figures'));
+    const r = await ok(b.run('build', 'leanpub'));
+    expect(existsSync(join(b.dir, 'dist/leanpub/manuscript/resources/images/queue.png'))).toBe(true);
+    expect(existsSync(join(b.dir, 'dist/leanpub/manuscript/resources/images/other.png'))).toBe(false);
+    expect(r.out).not.toContain('warning');
+    expect(b.read('figures/queue.md')).toContain('alt: A queue [of two programs]');
+    expect(b.read('figures/other.md')).not.toContain('appears_in');
+  });
+
   it('warns about an image that Leanpub cannot read', async () => {
     const b = await drawn();
     await ok(b.run('figures'));
@@ -285,5 +302,21 @@ describe('figure condition', () => {
     const r = await b.run('check');
     expect(r.code).toBe(1);
     expect(r.out).toContain('changed after it was final');
+  });
+
+  // @tg: verifies:: [[openspec:stage-gates#Figure condition#Figure the earlier rules missed]]
+  it('covers a figure the earlier rules missed, and leaves work done under them as it is', async () => {
+    const b = await newBook();
+    source(b, QUEUE);
+    source(b, QUEUE, 'missed');
+    const plain = '# One\n\n![A queue](images/queue.png)\n';
+    const both = `${plain}\n![Another [one]](images/missed.png)\n`;
+    const old = fingerprint(b.dir, both, 'v2');
+    const now = fingerprint(b.dir, both);
+    expect(fingerprint(b.dir, plain)).toMatch(/^v2:/);
+    expect(now).toMatch(/^v3:/);
+    source(b, [box()], 'missed');
+    expect(matches(b.dir, both, old)).toBe(true);
+    expect(matches(b.dir, both, now)).toBe(false);
   });
 });

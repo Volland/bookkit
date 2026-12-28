@@ -10,7 +10,7 @@ You need Node 22 or later, plus the programs your choices call for.
 |---|---|---|
 | Pandoc | every build | `brew install pandoc` |
 | Typst | PDF layout and placeholder covers | `brew install typst` |
-| epubcheck | EPUB validation; a KDP book needs it for production | `brew install epubcheck` |
+| epubcheck | EPUB validation; a Kindle edition needs it for production | `brew install epubcheck` |
 | Claude Code (`claude`) | reviews and drafting by agents; optional | [Claude Code](https://claude.com/claude-code) |
 | [Ollama](https://ollama.com/download) | agent roles on a local model instead of Claude; optional | `brew install ollama` |
 | [Eddie Doc](https://github.com/Volland/eddie-doc) 1.5.0 or later | reading an editor's marked PDF or Word file; optional | from its repository |

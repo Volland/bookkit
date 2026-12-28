@@ -1,9 +1,10 @@
 // Art from an image service with the author's own key, or a prompt to paste. Only the prompt is
 // sent, and the key stays in the environment.
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireConfig, type Config } from '../config.js';
 import { BookError, EXIT, today, type Io } from '../io.js';
+import { withLock } from '../lock.js';
 import { readIf, walk, write } from '../project.js';
 import { readConcept } from './concepts.js';
 import type { Made } from './record.js';
@@ -82,23 +83,22 @@ export async function makeArt(root: string, io: Io, id: string, service?: string
   const chosen = service ?? config.cover.source;
   if (!['gemini', 'openai', 'prompts', 'file'].includes(chosen)) throw new BookError('--service is gemini, openai or prompts');
   const folder = artDir(id);
-  mkdirSync(join(root, folder), { recursive: true });
   const adapter = chosen === 'gemini' || chosen === 'openai' ? ADAPTERS[chosen] : null;
   const key = adapter ? io.env[KEY_VARIABLE[chosen]!] : undefined;
   if (!adapter || !key) {
-    write(root, `${folder}/prompt.txt`, `${concept.prompt}\n`);
+    withLock(root, io, 'book cover art', () => write(root, `${folder}/prompt.txt`, `${concept.prompt}\n`));
     return { files: [], prompt: concept.prompt, folder, why: adapter ? `${KEY_VARIABLE[chosen]} is not set` : undefined };
   }
   const model = adapter.model(config);
   const images = await adapter.make(concept.prompt, model, key, io);
   if (!images.length) throw new BookError(`${chosen} returned no image; nothing was written`, EXIT.failed);
-  const files = images.map((data) => {
+  const files = withLock(root, io, 'book cover art', () => images.map((data) => {
     let i = 1;
     while (existsSync(join(root, `${folder}/${chosen}-${i}.${adapter.extension}`))) i++;
     const file = `${folder}/${chosen}-${i}.${adapter.extension}`;
     write(root, file, Buffer.from(data, 'base64'));
     write(root, `${file}.json`, `${JSON.stringify({ service: chosen, model, prompt: concept.prompt, date: today(io) } satisfies Made, null, 2)}\n`);
     return file;
-  });
+  }));
   return { files, prompt: concept.prompt, folder };
 }

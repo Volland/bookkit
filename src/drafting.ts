@@ -7,7 +7,7 @@ import { BookError, EXIT, type Io } from './io.js';
 import { fingerprint, record, snapshot } from './history.js';
 import { EDGE_LINE, edgeLine, linkedNames, parseEdges, parseNote, setFront } from './markdown.js';
 import { formatOf } from './formats/index.js';
-import { findAudience, mergeStyles } from './profiles.js';
+import { findAudience, styleInput } from './profiles.js';
 import { bookFiles, isPart, read, readIf, requireFile, walk, write, type BookFile } from './project.js';
 import { hasOutline, nested, outlineSections, sameHeading, sectionsOf } from './outlines.js';
 import { approvedPlan, chapterList, plannedChapters, PLAN } from './plan.js';
@@ -272,7 +272,7 @@ export function draftStage(root: string, io: Io, ref: string, o: Ask = {}): Help
   }
   inputs.push({ name: 'outline.md', text: outline });
   if (slot) inputs.push({ name: `${file.id}.md`, text: file.text });
-  inputs.push({ name: 'style.md', text: mergeStyles(root, config.styles).styles.map((s) => s.rules).join('\n\n') });
+  inputs.push(styleInput(root, config.styles));
 
   const ran = runStage<{ text?: string; questions?: string[] }>(root, io, config, newBudget(), {
     role: 'draft',

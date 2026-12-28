@@ -85,6 +85,20 @@ describe('interrupted runs', () => {
 });
 
 describe('drafting help without invention', () => {
+  // @tg: verifies:: [[openspec:agent-stages#Drafting help without invention#Words the styles ban]]
+  it('tells the draft role which words the styles ban, as every review is told', async () => {
+    const b = await agentBook({ replies: { draft: { data: { text: BODY, questions: [] } } } });
+    b.write('styles/mine.md', '---\ntype: StyleGuide\nbanned: [zorgleblat, frobnicate]\n---\n# Mine\n\n- Short sentences.\n');
+    b.write('styles/later.md', '---\ntype: StyleGuide\nallow: [frobnicate]\n---\n# Later\n\n- One idea in a sentence.\n');
+    b.set({ styles: ['mine', 'later'] });
+    await toStage(b, CH, 'draft');
+    await ok(b.run('draft', CH));
+    const { prompt } = b.agent.calls().at(-1)!;
+    expect(prompt).toContain('Short sentences.');
+    expect(prompt).toContain('Banned words: zorgleblat');
+    expect(prompt).not.toContain('frobnicate');
+  });
+
   // @tg: verifies:: [[openspec:agent-stages#Drafting help without invention#Missing experience]]
   it('writes a marked question where the notes hold no story', async () => {
     const question = 'When did a queue of yours first overflow?';

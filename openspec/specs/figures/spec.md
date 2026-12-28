@@ -8,7 +8,7 @@ Makes clear, consistent figures from one editable source each.
 
 ### Requirement: One source per figure
 
-Each figure SHALL have one Excalidraw file as its source. SVG, print SVG and PNG SHALL be generated from it, and a generated file that was edited or is older than its source SHALL be reported.
+Each figure SHALL have one Excalidraw file as its source. SVG, print SVG and PNG SHALL be generated from it, and a generated file that was edited or is older than its source SHALL be reported. A chapter SHALL be found to embed a figure also when the caption has brackets, and an image in a code example SHALL NOT count.
 
 #### Scenario: Edited output
 
@@ -19,6 +19,11 @@ Each figure SHALL have one Excalidraw file as its source. SVG, print SVG and PNG
 
 - **WHEN** an Excalidraw file changes and `book figures` runs
 - **THEN** all its outputs are renewed
+
+#### Scenario: Caption with brackets
+
+- **WHEN** a chapter embeds a figure with a caption that has brackets, and shows the syntax of another in a listing
+- **THEN** the first figure is checked and copied for Leanpub, and the second is not
 
 ### Requirement: Polished look
 

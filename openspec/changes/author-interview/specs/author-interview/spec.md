@@ -38,6 +38,11 @@ The tool SHALL keep each answer as it was given in `notes/interviews/<topic>.md`
 - **WHEN** the agent suggests an answer and the author gives another
 - **THEN** the note holds the author's answer and not the suggestion
 
+#### Scenario: Note edited during a run
+
+- **WHEN** the author changes an answer in the note while the agent is at work
+- **THEN** the change is kept, and a result written from the earlier words is reported as such
+
 #### Scenario: Answers feed the plan
 
 - **WHEN** the author answered questions about the book and plans it

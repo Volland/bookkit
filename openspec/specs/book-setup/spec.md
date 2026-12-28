@@ -187,8 +187,13 @@ The wizard SHALL list each outside program the installed version can use, with i
 
 #### Scenario: Validator missing
 
-- **WHEN** the EPUB validator is not installed and KDP is chosen
+- **WHEN** the EPUB validator is not installed and a Kindle edition is planned
 - **THEN** the list says that production needs it and how to install it, the book is created and `book check` warns
+
+#### Scenario: No Kindle edition
+
+- **WHEN** the only KDP edition is the paperback
+- **THEN** the validator is listed as not needed and `book check` does not mention it
 
 ### Requirement: New questions reach existing books
 

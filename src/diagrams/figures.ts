@@ -6,7 +6,7 @@ import { basename, join } from 'node:path';
 import { insideMargin, trimSize } from '../build/index.js';
 import type { Config } from '../config.js';
 import { BookError, EXIT, PKG_ROOT, type Io } from '../io.js';
-import { parseEdges, parseNote, setFront } from '../markdown.js';
+import { images, parseEdges, parseNote, setFront } from '../markdown.js';
 import { loadProfile } from '../profiles.js';
 import { bookFiles, read, readIf, walk, write, type BookFile } from '../project.js';
 import { checkScene } from './checks.js';
@@ -36,14 +36,13 @@ export interface Use {
   alt: string;
 }
 
+const nameIn = (ref: string): string => basename(ref).replace(/\.\w+$/, '');
+
 /** The figures a text embeds: an image whose name is the name of a figure source. */
 export function embedded(text: string, names: string[]): { name: string; alt: string }[] {
-  const out: { name: string; alt: string }[] = [];
-  for (const m of text.matchAll(/!\[([^\]]*)\]\(\s*([^)\s]+)/g)) {
-    const name = basename(m[2]!).replace(/\.\w+$/, '');
-    if (names.includes(name)) out.push({ name, alt: m[1]!.trim() });
-  }
-  return out;
+  return images(text)
+    .map(({ ref, alt }) => ({ name: nameIn(ref), alt }))
+    .filter((e) => names.includes(e.name));
 }
 
 const uses = (root: string, name: string): Use[] =>
@@ -187,6 +186,12 @@ export function figureFindings(root: string, config: Config): FigureFinding[] {
     }
   }
   return out;
+}
+
+/** What fingerprints of the rules `v2` took for the figures of a text. Never change it: they are compared with it. */
+export function figuresOfTextV2(root: string, text: string): string[] {
+  const names = figureNames(root);
+  return [...new Set([...text.matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)/g)].map((m) => nameIn(m[1]!)).filter((n) => names.includes(n)))].sort();
 }
 
 /** The figure sources a chapter's published text includes, for its fingerprint and its gate. */

@@ -1,6 +1,7 @@
 // The outside programs a build needs, and the versions a book records.
 import { BookError, type Io } from '../io.js';
 import type { Config } from '../config.js';
+import { formatsFor } from '../editions.js';
 import { releases } from '../releases.js';
 import { usesService } from '../agents/models.js';
 import { shopsOf, usesAgents } from '../flows/index.js';
@@ -19,7 +20,7 @@ export const PROGRAMS: Program[] = [
   { name: 'claude', purpose: 'runs the agent stages (Claude Code)', install: 'npm install -g @anthropic-ai/claude-code', needed: (c) => usesAgents(c) && usesService(c, 'claude') },
   { name: 'ollama', purpose: 'runs agent roles on a local model', install: 'see https://ollama.com/download', needed: (c) => usesService(c, 'ollama') },
   { name: 'eddie', purpose: 'reads the marks an editor puts in a PDF or Word file (Eddie Doc 1.5.0 or newer)', install: 'see https://github.com/Volland/eddie-doc', needed: (c) => Boolean(WORKFLOWS[c.workflow.name]?.editor) },
-  { name: 'epubcheck', purpose: 'validates the EPUB; production of a KDP book needs it', install: 'brew install epubcheck', needed: (c) => shopsOf(c).includes('kdp') },
+  { name: 'epubcheck', purpose: 'validates the EPUB; production of a Kindle edition needs it', install: 'brew install epubcheck', needed: (c) => formatsFor({ ...c, shops: shopsOf(c) }).some((n) => n.target === 'epub') },
 ];
 
 // @tg: implements:: [[openspec:book-setup#Programs named at setup]]

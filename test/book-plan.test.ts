@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { agentBook, type Reply } from './agent.js';
 import { chapter, hashes, newBook, ok, toStage, writeBody, type Book } from './helpers.js';
@@ -41,6 +42,17 @@ describe('a proposed plan', () => {
     expect(order(b)).toEqual([CH]);
     expect(b.has(chapter('ch02'))).toBe(false);
     expect((await b.run('check')).code).toBe(0);
+  });
+
+  // @tg: verifies:: [[openspec:book-plan#Propose a plan#Plan written during the run]]
+  it('lies beside a plan the author wrote while the agent was at work', async () => {
+    const b = await agentBook();
+    const mine = plan(first);
+    b.agent.set({ plan: { ...reply([intro, ch('ch02')]), edit: join(b.dir, PLAN), with: mine } });
+    const r = await ok(b.run('plan'));
+    expect(b.read(PLAN)).toBe(mine);
+    expect(b.read(BESIDE)).toContain('### ch02: About ch02');
+    expect(r.out).toContain(`${PLAN} is unchanged; the new plan is in ${BESIDE}`);
   });
 
   // @tg: verifies:: [[openspec:book-plan#Propose a plan#Gap in the material]]

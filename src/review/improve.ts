@@ -8,6 +8,7 @@ import { flowOf, doneBy, reviewOfRule } from '../flows/index.js';
 import { gateOf, nextStageOf, unmet } from '../gates.js';
 import { context } from '../stages.js';
 import { record } from '../history.js';
+import { withLock } from '../lock.js';
 import { measure, worse, type Wording } from '../checks/wording.js';
 import { newBudget, type Budget } from '../spend.js';
 import { agentReview } from './run.js';
@@ -78,14 +79,16 @@ export function improve(root: string, io: Io, ref: string, o: ImproveOptions = {
     const after = measure(requireFile(root, ref).text, style, formatOf(config));
     const bad = made.length ? worse(before, after) : [];
     if (bad.length) {
-      for (const finding of [...made].reverse()) undo(root, io, ref, finding);
+      withLock(root, io, 'book improve', () => {
+        for (const finding of [...made].reverse()) undo(root, io, ref, finding);
+        record(root, io, { action: 'round', target: path, reverted: true, measures_before: measures(before), measures_after: measures(after) });
+      });
       out.push(`round ${round} made it worse and was reverted: ${bad.join('; ')}`);
-      record(root, io, { action: 'round', target: path, reverted: true, measures_before: measures(before), measures_after: measures(after) });
       return { code: EXIT.problem, lines: out };
     }
     if (made.length) {
       out.push(`round ${round}: applied ${made.length}; per 1,000 words before: ${measures(before)}; after: ${measures(after)}`);
-      record(root, io, { action: 'round', target: path, applied: made, measures_before: measures(before), measures_after: measures(after) });
+      withLock(root, io, 'book improve', () => record(root, io, { action: 'round', target: path, applied: made, measures_before: measures(before), measures_after: measures(after) }));
     }
 
     const waiting = waitsForAuthor(root, path, o.auto === true);

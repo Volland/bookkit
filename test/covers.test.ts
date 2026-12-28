@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bookStage } from '../dist/check.js';
+import { epubCover } from '../dist/build/index.js';
 import { requireConfig } from '../dist/config.js';
 import { rules, spineHasText, spineWidth, wrapSize } from '../dist/cover/kdp.js';
 import { layout } from '../dist/cover/layout.js';
@@ -272,6 +273,20 @@ describe('comparing and declaring', () => {
     expect(kit).toContain('AI-generated images: yes');
     expect(kit).toContain('openai, model image-model, 2026-01-02; prompt: A calm picture');
   }, 120_000);
+});
+
+describe('one cover for the files and the checks', () => {
+  // @tg: verifies:: [[openspec:covers#Formats#Cover on record and in the config]]
+  it('puts the checked cover on record into the EPUB, not an older one the config names', async () => {
+    const b = await newBook();
+    writeFileSync(join(b.dir, 'old.png'), image(200, 1600, 2400));
+    writeFileSync(join(b.dir, 'new.png'), image(20, 1600, 2400));
+    b.set({ 'layout.cover': 'old.png' });
+    expect(epubCover(b.dir, requireConfig(b.dir), 'A').path).toBe(join(b.dir, 'old.png'));
+    await ok(b.run('cover', 'import', join(b.dir, 'new.png'), '--for', 'kindle', '--ai-art', 'none'));
+    expect(epubCover(b.dir, requireConfig(b.dir), 'A')).toEqual({ path: join(b.dir, record(b).kindle!.file), placeholder: false });
+    expect((await ok(b.run('build', 'epub'))).out).toContain('layout.cover names old.png');
+  });
 });
 
 describe('a book without agents', () => {

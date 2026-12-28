@@ -45,7 +45,7 @@ Title, subtitle, author, spine and back text SHALL be set as real text over the 
 
 ### Requirement: Formats
 
-The tool SHALL make the KDP full wrap, the Kindle cover and the Leanpub cover from one concept, each when a chosen shop needs it. The spine width SHALL follow the page count of the latest print build and the paper in the config, and a wrap made for another page count SHALL be reported.
+The tool SHALL make the KDP full wrap, the Kindle cover and the Leanpub cover from one concept, each when a chosen shop needs it. The spine width SHALL follow the page count of the latest print build and the paper in the config, and a wrap made for another page count SHALL be reported. The build, the checks, the proof and the upload folder SHALL use the same cover: the one on record, or the one the config names while there is none.
 
 #### Scenario: Page count changed
 
@@ -56,6 +56,11 @@ The tool SHALL make the KDP full wrap, the Kindle cover and the Leanpub cover fr
 
 - **WHEN** the page count is too low for spine text by KDP rules
 - **THEN** the spine has no text
+
+#### Scenario: Cover on record and in the config
+
+- **WHEN** a Kindle cover was built or imported and `layout.cover` names another file
+- **THEN** the EPUB has the cover on record, and the build says that the file in the config is not used
 
 ### Requirement: Compare
 

@@ -12,7 +12,7 @@ import { parseNote, setFront } from './markdown.js';
 import { nested, sectionsOf } from './outlines.js';
 import { chapterList, PLAN } from './plan.js';
 import { material } from './planning.js';
-import { loadAudiences, markMainReader, mergeStyles } from './profiles.js';
+import { loadAudiences, markMainReader, styleInput } from './profiles.js';
 import { bookFiles, readIf, write } from './project.js';
 import { proposalOf, takeProposal } from './publish/files.js';
 import { newBudget, type Budget } from './spend.js';
@@ -93,7 +93,7 @@ function inputsOf(root: string, topic: Topic, i: Interview): Input[] {
     ...TOPICS.flatMap((t) => (readIf(root, interviewPath(t)) ? [{ name: `interview-${t}.md`, text: readIf(root, interviewPath(t))! }] : [])),
     { name: 'promise.md', text: `Book: ${config.title}. ${config.promise || 'No promise yet.'}` },
     ...loadAudiences(root, config.audiences).audiences.map((a) => ({ name: `audience-${a.name}.md`, text: a.text })),
-    ...(topic === 'style' ? [{ name: 'style.md', text: mergeStyles(root, config.styles).styles.map((s) => s.rules).join('\n\n') }, ...sampleOf(root, i.data.sample)] : []),
+    ...(topic === 'style' ? [styleInput(root, config.styles), ...sampleOf(root, i.data.sample)] : []),
     ...(plan ? [{ name: 'plan.md', text: plan }] : bookFiles(root).some((f) => f.exists) ? [{ name: 'chapters.md', text: chapterList(root) }] : []),
     ...(topic === 'style' ? [] : material(root).filter((m) => !notes.includes(m.name))),
     ...lessonsInput(root, null, config.audiences[0] ?? null, 'interview'),
@@ -138,10 +138,12 @@ export function nextQuestion(root: string, io: Io, topic: Topic, o: AskOptions =
   const question = line(ran?.question);
   return withLock(root, io, 'book interview', () => {
     const done = !ran || ran.done === true || !question;
-    i.data = { ...without(i.data, 'why', 'suggestion'), status: done ? 'asked' : 'open', ...(o.again ? { most: limit } : {}), ...(done ? {} : { why: line(ran.why), ...(line(ran.suggestion) ? { suggestion: line(ran.suggestion) } : {}) }) };
-    if (!done) i.asked.push({ question, answer: '' });
-    save(root, topic, i);
-    return done ? null : { number: i.asked.length, question, why: line(ran.why), suggestion: line(ran.suggestion) };
+    // Loaded again: the author may have edited the note while the agent was at work.
+    const now = load(root, topic) ?? i;
+    now.data = { ...without(now.data, 'why', 'suggestion'), ...(i.data.sample === undefined ? {} : { sample: i.data.sample }), status: done ? 'asked' : 'open', ...(o.again ? { most: limit } : {}), ...(done ? {} : { why: line(ran.why), ...(line(ran.suggestion) ? { suggestion: line(ran.suggestion) } : {}) }) };
+    if (!done) now.asked.push({ question, answer: '' });
+    save(root, topic, now);
+    return done ? null : { number: now.asked.length, question, why: line(ran.why), suggestion: line(ran.suggestion) };
   });
 }
 
@@ -208,10 +210,12 @@ export function finishInterview(root: string, io: Io, topic: Topic, budget: Budg
       path = now === null || now === made.text ? made.path : proposalOf(made.path);
       write(root, path, made.text);
     }
-    i.data = { ...without(i.data, 'why', 'suggestion', 'promise', 'result'), status: 'done', ...(made ? { result: made.path } : { promise }) };
+    const now = load(root, topic) ?? i;
+    if (JSON.stringify(now.asked) !== JSON.stringify(i.asked)) open.push(`the interview changed while the result was written; \`book interview ${topic} --finish\` writes it again from your new words`);
+    now.data = { ...without(now.data, 'why', 'suggestion', 'promise', 'result'), status: 'done', ...(made ? { result: made.path } : { promise }) };
     // A question nobody answered is not left waiting in a finished interview.
-    i.asked = i.asked.map((a) => (a.answer ? a : { ...a, answer: SKIPPED }));
-    save(root, topic, i);
+    now.asked = now.asked.map((a) => (a.answer ? a : { ...a, answer: SKIPPED }));
+    save(root, topic, now);
     record(root, io, { action: 'interview', target: path ?? interviewPath(topic), run: ran.record.id });
     return { path, text: made?.text ?? promise, open };
   });

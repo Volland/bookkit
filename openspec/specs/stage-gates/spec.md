@@ -340,6 +340,11 @@ The gate to final SHALL also need passing figure checks for every figure the cha
 - **WHEN** the source of a figure in a final chapter changes
 - **THEN** the chapter no longer counts as final
 
+#### Scenario: Figure the earlier rules missed
+
+- **WHEN** a chapter became final under rules that did not see one of its figures, and the tool is upgraded
+- **THEN** the chapter stays final, and the figure counts from the next review or approval on
+
 ### Requirement: Cover condition
 
 The production gate SHALL also need the cover of each format the chosen shops need, passing the cover checks. When a KDP paperback is among them, its wrap SHALL have been made for the page count and paper of the latest print build.

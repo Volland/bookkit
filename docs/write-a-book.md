@@ -78,7 +78,7 @@ A source you want to cite goes in `resources/`, with a `citekey`:
 type: Source
 citekey: example2024
 title: Queues in Practice
-author: Ann Example
+authors: [Ann Example]
 year: 2024
 ---
 # Queues in Practice
@@ -304,7 +304,7 @@ Without `--facts`, an agent also drafts the selling texts.
 When every chapter is final:
 
 1. Make the covers; see [covers](workflows.md#covers).
-2. For KDP, install the EPUB checker with `brew install epubcheck`.
+2. For a Kindle edition, install the EPUB checker with `brew install epubcheck`.
 3. Run `book advance --book` to reach *complete*, and again to reach *production*. Each time it lists what is missing.
 4. For KDP, run `book kdp`. It collects the files to upload and the answers for KDP's form.
 5. Order a printed proof and look at the Kindle preview. Then record that you checked them:

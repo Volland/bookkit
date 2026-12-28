@@ -53,6 +53,14 @@ describe('an interview step by step', () => {
   });
 
   // @tg: verifies:: [[openspec:author-interview#Answers are the author's words#Answers feed the plan]]
+  it('gives the style interview the words that are banned already', async () => {
+    const b = await interview(ask('What do you hate to read?'));
+    b.write('styles/mine.md', '---\ntype: StyleGuide\nbanned: [zorgleblat]\n---\n# Mine\n\n- Short sentences.\n');
+    b.set({ styles: ['mine'] });
+    await ok(b.run('interview', 'style'));
+    expect(b.agent.calls()[0]!.prompt).toContain('Banned words: zorgleblat');
+  });
+
   it('is material for the plan', async () => {
     const b = await interview(ask('Who?'), DONE);
     await ok(b.run('interview', 'book'));
@@ -133,6 +141,26 @@ describe('the result', () => {
     expect((await b.run('interview', 'book', '--finish')).out).toContain('there is no answer about the book yet');
     expect((await b.run('interview', 'book', '--take')).out).toContain('is not finished');
     expect(b.agent.calls()).toHaveLength(2);
+  });
+
+  // @tg: verifies:: [[openspec:author-interview#Answers are the author's words#Note edited during a run]]
+  it('keeps what the author wrote into the note while the agent was at work', async () => {
+    const b = await interview(ask('Who?'));
+    await ok(b.run('interview', 'book'));
+    const path = noteOf('book');
+    const answered = b.read(path).replace('## 1. Who?\n', '## 1. Who?\n\nMe, and later my team.\n');
+    b.agent.set({ interview: [{ ...ask('And then?'), edit: join(b.dir, path), with: answered.replace('my team', 'the whole team') }] });
+    b.write(path, answered);
+    expect((await ok(b.run('interview', 'book'))).out).toContain('2. And then?');
+    expect(b.read(path)).toContain('Me, and later the whole team.');
+    expect(b.read(path)).toContain('## 2. And then?');
+
+    const last = b.read(path).replace('the whole team', 'everyone');
+    b.agent.set({ interview: [{ data: { promise: 'The reader can run a queue.', open: [] }, edit: join(b.dir, path), with: last }] });
+    const r = await ok(b.run('interview', 'book', '--finish'));
+    expect(b.read(path)).toContain('Me, and later everyone.');
+    expect(b.read(path)).toContain('status: done');
+    expect(r.out).toContain('changed while the result was written');
   });
 
   it('refuses modes that do not go together', async () => {

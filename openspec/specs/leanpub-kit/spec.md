@@ -35,7 +35,7 @@ Title, subtitle, slug, categories, keywords, language, contributors and progress
 
 ### Requirement: Price plan
 
-The kit SHALL hold a minimum and suggested price for each early-access step and for the complete book, bundle and coupon ideas and the KDP prices, each with its reason. It SHALL show the author's income per sale with the date of the royalty rates used. It SHALL check the Kindle price against the price band and the distance to the print price that the chosen royalty needs, and SHALL warn when another shop sells the ebook for less, because Amazon may match that price.
+The kit SHALL hold a minimum and suggested price for each early-access step and for the complete book, bundle and coupon ideas and the KDP prices, each with its reason. It SHALL show the author's income per sale with the date of the royalty rates used. It SHALL check the Kindle price against the price band and the distance to the print price that the chosen royalty needs, and SHALL warn when another shop sells the ebook for less, because Amazon may match that price. It SHALL say so when the printing cost rests on an interior that is out of date.
 
 #### Scenario: Price rises with progress
 
@@ -56,6 +56,11 @@ The kit SHALL hold a minimum and suggested price for each early-access step and 
 
 - **WHEN** the Leanpub minimum price is below the Kindle price
 - **THEN** the plan warns that Amazon may match it and shows the income at that price
+
+#### Scenario: Interior changed since it was built
+
+- **WHEN** the book changed after the last print build
+- **THEN** the plan names the page count it used and how to build the interior again
 
 ### Requirement: Launch texts
 

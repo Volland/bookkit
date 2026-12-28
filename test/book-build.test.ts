@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { insideMargin, kdpGutter } from '../dist/build/index.js';
+import { insideMargin, kdpGutter, sourceFingerprint } from '../dist/build/index.js';
 import { translate } from '../dist/build/markua.js';
 import { validIsbn } from '../dist/build/copyright.js';
 import { requireConfig } from '../dist/config.js';
@@ -164,6 +164,25 @@ describe('bibliography', () => {
     expect(list).toContain('Ada Lovelace. 1843. *Notes on the engine*.');
     expect(list).not.toContain('Never cited');
     expect(b.read('dist/leanpub/manuscript/Book.txt')).toContain('bibliography.md');
+  });
+});
+
+describe('a build that is current', () => {
+  // @tg: verifies:: [[openspec:book-build#Bibliography#Source changed after a build]]
+  it('is out of date after a change of a source in any folder that is read, not of a plain note', async () => {
+    const b = await newBook();
+    b.write('notes/idea.md', '---\ntype: Idea\n---\n# Idea\n');
+    const plain = sourceFingerprint(b.dir);
+    b.write('notes/idea.md', '---\ntype: Idea\n---\n# A better idea\n');
+    expect(sourceFingerprint(b.dir)).toBe(plain);
+    for (const dir of ['notes', 'material', 'resources', 'papers']) {
+      const before = sourceFingerprint(b.dir);
+      b.write(`${dir}/lovelace1843.md`, SOURCE);
+      const made = sourceFingerprint(b.dir);
+      expect(made, dir).not.toBe(before);
+      b.write(`${dir}/lovelace1843.md`, SOURCE.replace('1843\n', '1844\n'));
+      expect(sourceFingerprint(b.dir), dir).not.toBe(made);
+    }
   });
 });
 

@@ -20,6 +20,12 @@ A manifest holds the hash of each source and output, so an edited or outdated fi
 
 [[src/diagrams/figures.ts#staleness]]. The build takes the print SVG for a black and white interior and the screen SVG elsewhere, whatever image the chapter names.
 
+## One reading of images
+
+The Leanpub copy, the resolution check and the figure checks find images with one function, which allows brackets in a caption and skips code.
+
+[[src/markdown.ts#images]]. Fingerprints of the rules `v2` keep the old reading, [[src/diagrams/figures.ts#figuresOfTextV2]]. Only a text the two readings disagree on gets the rules `v3`, so no finished chapter is reopened by the change, see [[stage-gates#Stage on the note, history in a file]].
+
 ## Checks measure the printed page
 
 Text is measured with the font files the book embeds, and sizes are those at the width of the text block, so the check and the output agree.
